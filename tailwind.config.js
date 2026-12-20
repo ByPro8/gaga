@@ -25,7 +25,7 @@ module.exports = {
         lg2: "1280px",
         xl: "1440px",
         xl_1500: "1500px",
-        xl2: "1920px",
+        xl2: "1900px",
         xl25: "2560px",
         xxl: "3840px",
       },

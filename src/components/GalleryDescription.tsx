@@ -11,7 +11,7 @@ interface GalleryDescriptionProps {
 const defaultTextComponents: PortableTextComponents = {
   block: {
     normal: ({ children }) => (
-      <p className="mb-3 text-[17px] leading-relaxed text-gray-500 last:mb-0 sm:text-[18px]">
+      <p className="mb-3 text-[17px] leading-relaxed text-gray-500 last:mb-0 sm:text-[18px] xl2:text-[20px] xl25:text-[23px] xxl:text-[28px]">
         {children}
       </p>
     ),
@@ -57,7 +57,7 @@ export default function GalleryDescription({
   }
 
   return (
-    <div className={compact ? "" : "max-w-[780px]"}>
+    <div className="w-full">
       {hasMainDescription && (
         <PortableText
           value={mainDescription!}
@@ -71,7 +71,7 @@ export default function GalleryDescription({
           className={
             compact
               ? "mt-3 whitespace-pre-line text-xs leading-relaxed text-gray-400"
-              : "mt-3 whitespace-pre-line text-sm leading-relaxed text-gray-400 sm:text-base"
+              : "mt-3 whitespace-pre-line text-sm leading-relaxed text-gray-400 sm:text-base xl2:text-[17px] xl25:text-[19px] xxl:text-[23px]"
           }
         >
           {secondaryNote}

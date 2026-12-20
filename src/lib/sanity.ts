@@ -2,6 +2,7 @@ import { createClient } from "@sanity/client";
 import { createImageUrlBuilder } from "@sanity/image-url";
 import type {
   CmsGallery,
+  CmsGalleryPhoto,
   CmsImage,
   CmsProjectYear,
   CmsSiteSettings,
@@ -53,8 +54,43 @@ export function getBlurPreviewUrl(image?: CmsImage | null): string | undefined {
   return image?.asset?.metadata?.lqip;
 }
 
+// Computes the exact display aspect ratio (width / height) honoring any Sanity Studio crop
+export function getImageAspectRatio(image?: CmsImage | null): number {
+  const raw = image?.asset?.metadata?.dimensions?.aspectRatio;
+  const baseRatio = raw && raw > 0 ? raw : 1.5;
+
+  if (!image?.crop) {
+    return Math.max(0.4, Math.min(3.2, baseRatio));
+  }
+
+  const widthFactor = 1 - (image.crop.left || 0) - (image.crop.right || 0);
+  const heightFactor = 1 - (image.crop.top || 0) - (image.crop.bottom || 0);
+  if (widthFactor <= 0 || heightFactor <= 0) {
+    return Math.max(0.4, Math.min(3.2, baseRatio));
+  }
+
+  return Math.max(0.4, Math.min(3.2, (baseRatio * widthFactor) / heightFactor));
+}
+
 // Reusable Sanity projection for every image field (gets URL + blur preview + dimensions + crop)
 const IMAGE_FIELDS = `{
+  asset->{
+    _id,
+    url,
+    metadata {
+      lqip,
+      dimensions { width, height, aspectRatio }
+    }
+  },
+  crop,
+  hotspot
+}`;
+
+const GALLERY_PHOTO_FIELDS = `{
+  _key,
+  includeInSlideshow,
+  cornerNote,
+  altText,
   asset->{
     _id,
     url,
@@ -86,11 +122,9 @@ function fetchWithCache<T>(cacheKey: string, query: string): Promise<T> {
 export function fetchSiteSettings(): Promise<CmsSiteSettings | null> {
   const query = `coalesce(*[_id == "siteSettings"][0], *[_type == "siteSettings"][0]) {
     homeWallpaper ${IMAGE_FIELDS},
-    mobileWallpaper ${IMAGE_FIELDS},
     instagramUrl,
     vimeoUrl,
     linkedinUrl,
-    aboutHeading,
     profilePhoto ${IMAGE_FIELDS},
     aboutBio,
     "clientLogos": coalesce(clientLogos[defined(logo.asset)], [])[] {
@@ -98,12 +132,13 @@ export function fetchSiteSettings(): Promise<CmsSiteSettings | null> {
       name,
       logo ${IMAGE_FIELDS}
     },
-    contactHeading,
     contactIntroText,
     contactEmail,
-    albumsPerRow,
-    storiesPerRow,
+    photoStoriesIntro,
     videosPerRow,
+    videosPerRowLaptop,
+    videosPerRowDesktop,
+    videosPerRowUltrawide,
     shareDescription,
     sharePreviewImage ${IMAGE_FIELDS}
   }`;
@@ -111,70 +146,124 @@ export function fetchSiteSettings(): Promise<CmsSiteSettings | null> {
   return fetchWithCache<CmsSiteSettings | null>("siteSettings", query);
 }
 
-// 2. Fetch all Photo Albums OR all Photo Stories in Gaga's drag-and-drop order
+// 2. Fetch all visible Photo Albums OR Photo Stories in Gaga's drag-and-drop order
 export function fetchGalleries(
   galleryType: "album" | "photoStory",
 ): Promise<CmsGallery[]> {
-  const query = `*[_type == "${galleryType}"] | order(orderRank asc) {
+  const query = `*[_type == "${galleryType}" && showOnSite != false] | order(orderRank asc) {
     _id,
     _type,
     title,
     years,
+    includeInSlideshow,
+    galleryMode,
+    layoutPreset,
     photosPerRow,
+    heroGridColumns,
+    textPlacement,
     mainDescription,
     secondaryNote,
     coverImage ${IMAGE_FIELDS},
-    "photos": coalesce(photos[defined(asset)], [])[] {
+    "photos": coalesce(photos[defined(asset)], [])[] ${GALLERY_PHOTO_FIELDS},
+    "sections": coalesce(sections, [])[] {
       _key,
-      includeInSlideshow,
-      cornerNote,
-      altText,
-      asset->{
-        _id,
-        url,
-        metadata {
-          lqip,
-          dimensions { width, height, aspectRatio }
-        }
-      },
-      crop,
-      hotspot
+      sectionTitle,
+      sectionDescription,
+      sectionLayoutType,
+      layoutPreset,
+      columns,
+      heroColumns,
+      "photos": coalesce(photos[defined(asset)], [])[] ${GALLERY_PHOTO_FIELDS}
     }
   }`;
 
   return fetchWithCache<CmsGallery[]>(`galleries-${galleryType}`, query);
 }
 
-// Picks an optimal Sanity image width for the visitor's current screen & retina density
-// so phones download ~70% smaller files while large desktop displays stay razor-sharp.
+// Collect all photos in display order across custom sections (if any) and top-level photos
+export function getAllGalleryPhotos(gallery: CmsGallery): CmsGalleryPhoto[] {
+  const seenKeys = new Set<string>();
+  const collected: CmsGalleryPhoto[] = [];
+
+  const appendUnique = (list?: CmsGalleryPhoto[]) => {
+    for (const photo of list || []) {
+      if (!seenKeys.has(photo._key)) {
+        seenKeys.add(photo._key);
+        collected.push(photo);
+      }
+    }
+  };
+
+  if (gallery.galleryMode === "sections") {
+    for (const section of gallery.sections || []) {
+      appendUnique(section.photos);
+    }
+    return collected;
+  }
+
+  if (gallery.galleryMode === "normal" || gallery.galleryMode === "hero") {
+    appendUnique(gallery.photos);
+    return collected;
+  }
+
+  for (const section of gallery.sections || []) {
+    appendUnique(section.photos);
+  }
+  appendUnique(gallery.photos);
+
+  return collected;
+}
+
+// Picks the sharpest optimal Sanity image width for the visitor's screen & retina density:
+// - Phones stay lightweight & fast (1000px)
+// - Standard laptops get 1800px
+// - Full HD & Retina laptops get 2600px
+// - 2500px+ monitors, 4K/5K displays, and TVs get 3600px (Sanity fit("max") never stretches smaller originals)
 export function getResponsiveSlideWidth(): number {
-  if (typeof window === "undefined") return 1800;
+  if (typeof window === "undefined") return 2200;
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   const targetWidth = window.innerWidth * pixelRatio;
   if (targetWidth <= 900) return 1000;
-  if (targetWidth <= 1800) return 1600;
-  return 2200;
+  if (targetWidth <= 1800) return 1800;
+  if (window.innerWidth >= 2500 || targetWidth > 2800) return 3600;
+  return 2600;
 }
 
-// 3. Fetch Slideshow photos from Photo Albums ONLY (Photo Stories stay separate).
-// Every album photo is included automatically unless Gaga explicitly turns it OFF in Sanity.
+// 3. Fetch Slideshow photos from enabled Photo Albums (ON by default) and enabled Photo Stories (OFF by default).
+// Individual photos can also be toggled off inside each gallery via the Sanity Slideshow Manager.
 export async function fetchSlideshowPhotos(): Promise<CmsSlideshowPhoto[]> {
-  const albums = await fetchGalleries("album");
+  const [albums, stories] = await Promise.all([
+    fetchGalleries("album"),
+    fetchGalleries("photoStory"),
+  ]);
+
   const slideshowPhotos: CmsSlideshowPhoto[] = [];
 
-  for (const album of albums) {
-    for (const photo of album.photos || []) {
+  const collectGallery = (gallery: CmsGallery, defaultIncluded: boolean) => {
+    const isGalleryEnabled =
+      gallery.includeInSlideshow === undefined
+        ? defaultIncluded
+        : gallery.includeInSlideshow;
+    if (!isGalleryEnabled) return;
+
+    for (const photo of getAllGalleryPhotos(gallery)) {
       if (photo.includeInSlideshow !== false && photo.asset?.url) {
         slideshowPhotos.push({
           photoKey: photo._key,
-          galleryType: album._type,
-          galleryTitle: album.title,
+          galleryType: gallery._type,
+          galleryTitle: gallery.title,
           image: photo,
-          cornerNote: photo.cornerNote,
-          altText: photo.altText || photo.cornerNote || album.title,
+          altText: photo.altText || gallery.title,
         });
       }
     }
+  };
+
+  for (const album of albums) {
+    collectGallery(album, true);
+  }
+  for (const story of stories) {
+    collectGallery(story, false);
   }
 
   return slideshowPhotos;

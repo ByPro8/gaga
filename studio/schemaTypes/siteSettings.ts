@@ -13,6 +13,15 @@ export const siteSettings = defineType({
     {name: 'contact', title: 'Contact Page'},
     {name: 'layouts', title: 'Page Grids & SEO'},
   ],
+  fieldsets: [
+    {
+      name: 'videographyGrid',
+      title: 'Videography Page: Videos Per Row (PC Screens)',
+      description:
+        'Phones & tablets always show 2 per row; small laptops (1024–1279px) always show 3 per row. Choose how many videos appear per row on larger screens:',
+      options: {collapsible: false},
+    },
+  ],
   fields: [
     // --- TAB 1: HOME & SOCIAL LINKS ---
     defineField({
@@ -28,42 +37,28 @@ export const siteSettings = defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
-      name: 'mobileWallpaper',
-      title: 'Mobile Wallpaper Photo (Optional)',
-      type: 'image',
-      group: 'home',
-      description: 'Leave empty to use the main wallpaper automatically on phones.',
-      options: {
-        hotspot: true,
-      },
-    }),
-    defineField({
       name: 'instagramUrl',
       title: 'Instagram Link',
       type: 'url',
       group: 'home',
+      initialValue: 'https://www.instagram.com/gagalens',
     }),
     defineField({
       name: 'vimeoUrl',
       title: 'Vimeo Link',
       type: 'url',
       group: 'home',
+      initialValue: 'https://vimeo.com/gagalens',
     }),
     defineField({
       name: 'linkedinUrl',
       title: 'LinkedIn Link',
       type: 'url',
       group: 'home',
+      initialValue: 'https://www.linkedin.com/in/gagalens/',
     }),
 
     // --- TAB 2: ABOUT PAGE ---
-    defineField({
-      name: 'aboutHeading',
-      title: 'About Page Title',
-      type: 'string',
-      group: 'about',
-      initialValue: 'About',
-    }),
     defineField({
       name: 'profilePhoto',
       title: 'Gaga’s Profile Photo',
@@ -135,13 +130,6 @@ export const siteSettings = defineType({
 
     // --- TAB 4: CONTACT PAGE ---
     defineField({
-      name: 'contactHeading',
-      title: 'Contact Page Title',
-      type: 'string',
-      group: 'contact',
-      initialValue: 'Contact',
-    }),
-    defineField({
       name: 'contactIntroText',
       title: 'Text Encouraging Visitors to Get in Touch',
       type: 'text',
@@ -156,50 +144,71 @@ export const siteSettings = defineType({
       group: 'contact',
     }),
 
-    // --- TAB 4: PAGE GRIDS & SEO ---
+    // --- TAB 5: PAGE GRIDS & SEO ---
     defineField({
-      name: 'albumsPerRow',
-      title: 'Photography Page: Albums Per Row',
-      type: 'number',
+      name: 'photoStoriesIntro',
+      title: 'Photo Stories Page: Intro Text',
+      type: 'text',
+      rows: 5,
       group: 'layouts',
-      initialValue: 2,
-      options: {
-        list: [
-          {title: '1 per row', value: 1},
-          {title: '2 per row', value: 2},
-          {title: '3 per row', value: 3},
-        ],
-        layout: 'radio',
-      },
+      initialValue:
+        "Most of these series were never planned. Something just happened, or I simply had my street camera with me. I usually share them on Instagram first.\n\nEach series has a short text about what was going on at the time. Honestly, I write these texts mostly for myself, so that one day, when I'm old and looking back, I can easily remember what happened and when.",
+      description:
+        'Short intro shown at the top of the Photo Stories page. Leave empty to hide.',
     }),
     defineField({
-      name: 'storiesPerRow',
-      title: 'Photo Stories Page: Stories Per Row',
+      name: 'videosPerRowLaptop',
+      title: 'Standard Laptop (1280px – 1899px)',
       type: 'number',
       group: 'layouts',
-      initialValue: 2,
-      options: {
-        list: [
-          {title: '1 per row', value: 1},
-          {title: '2 per row', value: 2},
-          {title: '3 per row', value: 3},
-        ],
-        layout: 'radio',
-      },
-    }),
-    defineField({
-      name: 'videosPerRow',
-      title: 'Videography Page: Videos Per Row',
-      type: 'number',
-      group: 'layouts',
+      fieldset: 'videographyGrid',
       initialValue: 3,
       options: {
         list: [
-          {title: '3 per row', value: 3},
-          {title: '4 per row', value: 4},
-          {title: '5 per row', value: 5},
+          {title: '2', value: 2},
+          {title: '3', value: 3},
+          {title: '4', value: 4},
+          {title: '5', value: 5},
         ],
         layout: 'radio',
+        direction: 'horizontal',
+      },
+    }),
+    defineField({
+      name: 'videosPerRowDesktop',
+      title: 'Full HD Desktop (1900px – 2559px)',
+      type: 'number',
+      group: 'layouts',
+      fieldset: 'videographyGrid',
+      initialValue: 4,
+      options: {
+        list: [
+          {title: '2', value: 2},
+          {title: '3', value: 3},
+          {title: '4', value: 4},
+          {title: '5', value: 5},
+          {title: '6', value: 6},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+    }),
+    defineField({
+      name: 'videosPerRowUltrawide',
+      title: 'Ultrawide / 4K (2560px+)',
+      type: 'number',
+      group: 'layouts',
+      fieldset: 'videographyGrid',
+      initialValue: 5,
+      options: {
+        list: [
+          {title: '3', value: 3},
+          {title: '4', value: 4},
+          {title: '5', value: 5},
+          {title: '6', value: 6},
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
       },
     }),
     defineField({

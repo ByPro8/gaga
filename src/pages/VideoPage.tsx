@@ -6,25 +6,35 @@ import ContentContainer from "../components/ContentContainer";
 import { fetchVideos } from "../lib/sanity";
 import type { CmsVideo } from "../types/cms";
 
-// Styles each Vimeo player frame according to its saved aspect ratio
-function getVideoFrameStyle(ratio: string): React.CSSProperties {
+// Computes universal padding-bottom percentage for each Vimeo player aspect ratio
+// (works on modern browsers AND older Smart TV browsers that don't support CSS aspect-ratio)
+function getVideoFrameConfig(ratio: string): {
+  paddingBottom: string;
+  maxWidth?: string;
+} {
   switch (ratio) {
     case "1/1":
-      return { aspectRatio: "1 / 1", margin: "0 auto", maxHeight: "500px" };
+      return { paddingBottom: "100%", maxWidth: "500px" };
     case "256/135":
-      return { width: "100%", aspectRatio: "310 / 167", margin: "0 auto" };
+      return { paddingBottom: `${(167 / 310) * 100}%` };
     case "1024/429":
-      return { width: "100%", aspectRatio: "1024 / 429", margin: "0 auto" };
+      return { paddingBottom: `${(429 / 1024) * 100}%` };
     case "96/41":
-      return { width: "100%", aspectRatio: "96 / 41", margin: "0 auto" };
+      return { paddingBottom: `${(41 / 96) * 100}%` };
     case "64/27":
-      return { width: "100%", aspectRatio: "64 / 27", margin: "0 auto" };
+      return { paddingBottom: `${(27 / 64) * 100}%` };
     case "8/5":
-      return { width: "100%", aspectRatio: "8 / 5", margin: "0 auto" };
+      return { paddingBottom: `${(5 / 8) * 100}%` };
     default: {
-      // Also support any custom ratio like "4/3" or default to 16/9
-      const validRatio = /^\d+\s*\/\s*\d+$/.test(ratio) ? ratio : "16 / 9";
-      return { width: "100%", aspectRatio: validRatio, margin: "0 auto" };
+      const match = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(ratio);
+      if (match) {
+        const w = Number(match[1]);
+        const h = Number(match[2]);
+        if (w > 0 && h > 0) {
+          return { paddingBottom: `${(h / w) * 100}%` };
+        }
+      }
+      return { paddingBottom: "56.25%" };
     }
   }
 }
@@ -55,6 +65,12 @@ export default function VideoPage() {
       isMounted = false;
     };
   }, [vimeoId]);
+
+  useEffect(() => {
+    if (video?.title) {
+      document.title = `${video.title} — GAGALENS`;
+    }
+  }, [video?.title]);
 
   if (isLoading) {
     return (
@@ -88,7 +104,7 @@ export default function VideoPage() {
     );
   }
 
-  const videoStyle = getVideoFrameStyle(video.aspectRatio || "16/9");
+  const videoFrame = getVideoFrameConfig(video.aspectRatio || "16/9");
 
   return (
     <PageContainer>
@@ -99,19 +115,30 @@ export default function VideoPage() {
         backTo="/videography"
         backLabel="Back to Videography"
       >
-        <div className="max-w-[1040px]">
-          <div className="relative w-full bg-gray-50" style={videoStyle}>
+        <div className="max-w-[1040px] xl2:max-w-[1260px] xl25:max-w-[1540px] xxl:max-w-[1960px]">
+          <div
+            className="relative mx-auto w-full bg-gray-50"
+            style={
+              videoFrame.maxWidth
+                ? { maxWidth: videoFrame.maxWidth }
+                : undefined
+            }
+          >
+            <div
+              aria-hidden="true"
+              style={{ paddingBottom: videoFrame.paddingBottom }}
+            />
             <iframe
               src={video.embedUrl}
               title={video.title}
               allow="autoplay; fullscreen; picture-in-picture"
               allowFullScreen
-              className="absolute left-0 top-0 h-full w-full rounded-md border-none"
+              className="absolute left-0 top-0 h-full w-full border-none"
             />
           </div>
 
           {video.description && (
-            <p className="mt-6 max-w-[780px] whitespace-pre-line text-[17px] leading-relaxed text-gray-500 sm:text-[18px]">
+            <p className="mt-6 max-w-[780px] whitespace-pre-line text-[17px] leading-relaxed text-gray-500 sm:text-[18px] xl2:max-w-[900px] xl2:text-[20px] xl25:text-[23px] xxl:text-[28px]">
               {video.description}
             </p>
           )}

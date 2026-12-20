@@ -12,15 +12,40 @@ import {
 } from "../lib/sanity";
 import type { CmsVideo } from "../types/cms";
 
-// Map Gaga's 3 / 4 / 5 videos-per-row choice from Sanity into responsive Tailwind columns
-function getVideoGridClass(perRow: 3 | 4 | 5): string {
-  if (perRow === 4) {
-    return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
-  }
-  if (perRow === 5) {
-    return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 xl_1500:grid-cols-5";
-  }
-  return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+// Explicit static Tailwind classes so every Sanity column combination compiles reliably.
+// Fixed responsive base: Phone (< 640px) = 2, Tablet (640–1023px) = 2, Small Laptop (1024–1279px) = 3.
+const LAPTOP_VIDEO_COLS: Record<number, string> = {
+  2: "lg2:grid-cols-2",
+  3: "lg2:grid-cols-3",
+  4: "lg2:grid-cols-4",
+  5: "lg2:grid-cols-5",
+};
+
+const DESKTOP_VIDEO_COLS: Record<number, string> = {
+  2: "xl2:grid-cols-2",
+  3: "xl2:grid-cols-3",
+  4: "xl2:grid-cols-4",
+  5: "xl2:grid-cols-5",
+  6: "xl2:grid-cols-6",
+};
+
+const ULTRAWIDE_VIDEO_COLS: Record<number, string> = {
+  3: "xl25:grid-cols-3",
+  4: "xl25:grid-cols-4",
+  5: "xl25:grid-cols-5",
+  6: "xl25:grid-cols-6",
+};
+
+function getVideoGridClass(
+  laptopCols: number,
+  desktopCols: number,
+  ultrawideCols: number,
+): string {
+  const lg2Class = LAPTOP_VIDEO_COLS[laptopCols] || "lg2:grid-cols-3";
+  const xl2Class = DESKTOP_VIDEO_COLS[desktopCols] || "xl2:grid-cols-4";
+  const xl25Class = ULTRAWIDE_VIDEO_COLS[ultrawideCols] || "xl25:grid-cols-5";
+
+  return `grid-cols-2 lg:grid-cols-3 ${lg2Class} ${xl2Class} ${xl25Class}`;
 }
 
 export default function Videography() {
@@ -47,14 +72,24 @@ export default function Videography() {
     };
   }, []);
 
-  const videosPerRow: 3 | 4 | 5 = settings?.videosPerRow ?? 3;
+  // Use per-screen settings from Sanity (falling back cleanly to legacy videosPerRow or sensible defaults)
+  const laptopCols = settings?.videosPerRowLaptop ?? settings?.videosPerRow ?? 3;
+  const desktopCols =
+    settings?.videosPerRowDesktop ?? settings?.videosPerRow ?? 4;
+  const ultrawideCols =
+    settings?.videosPerRowUltrawide ?? settings?.videosPerRow ?? 5;
 
   return (
     <PageContainer>
       <Menu />
       <ContentContainer
-        className={`grid gap-8 ${getVideoGridClass(videosPerRow)}`}
+        className={`grid max-w-[2200px] gap-4 sm:gap-6 lg:gap-7 xxl:max-w-[2600px] ${getVideoGridClass(
+          laptopCols,
+          desktopCols,
+          ultrawideCols,
+        )}`}
         title="Videography"
+        showTitleOnDesktop={true}
         hideBackButton={true}
       >
         {isLoading ? (
@@ -64,9 +99,17 @@ export default function Videography() {
         ) : (
           videos.map((video, index) => {
             // Prefer Gaga's custom uploaded cover photo; fall back to Vimeo's thumbnail URL
+            const videoCoverWidth =
+              typeof window !== "undefined" && window.innerWidth < 640
+                ? 640
+                : typeof window !== "undefined" &&
+                    (window.innerWidth >= 1900 ||
+                      (window.devicePixelRatio || 1) >= 1.5)
+                  ? 960
+                  : 760;
             const customCoverUrl = buildOptimizedImageUrl(
               video.customCoverImage,
-              { width: 700, quality: 82 },
+              { width: videoCoverWidth, quality: 85 },
             );
             const coverUrl = customCoverUrl || video.vimeoThumbnailUrl || "";
             const blurPreview = customCoverUrl
@@ -79,17 +122,20 @@ export default function Videography() {
                 to={`/videography/${video.vimeoId}`}
                 className="group flex flex-col"
               >
-                <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-gray-100 transition duration-300 group-hover:opacity-90">
-                  {coverUrl && (
-                    <LazyImage
-                      src={coverUrl}
-                      blurPreviewUrl={blurPreview}
-                      alt={video.title}
-                      eager={index < 3}
-                    />
-                  )}
+                {/* Universal padding-bottom 16:9 frame reserves exact space immediately on all browsers & Smart TVs */}
+                <div className="relative w-full overflow-hidden bg-gray-100 pb-[56.25%] transition duration-300 group-hover:opacity-90">
+                  <div className="absolute inset-0">
+                    {coverUrl && (
+                      <LazyImage
+                        src={coverUrl}
+                        blurPreviewUrl={blurPreview}
+                        alt={video.title}
+                        eager={index < 4}
+                      />
+                    )}
+                  </div>
                 </div>
-                <h2 className="mt-3 text-lg font-demi text-gray-700 transition-colors group-hover:text-black">
+                <h2 className="mt-2 text-sm font-demi leading-snug text-gray-700 transition-colors group-hover:text-black sm:mt-2.5 sm:text-base lg:mt-3 lg:text-[17px] xl2:text-[19px] xl25:text-[22px] xxl:text-[26px]">
                   {video.title}
                 </h2>
               </Link>

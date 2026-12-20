@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import PageContainer from "../components/PageContainer";
 import Menu from "../components/Menu";
 import SliderImage, { type SlideImageItem } from "../components/SliderImage";
 import shuffleArray from "../functions/shuffleArr";
+import { MAIN_CONTENT_PADDING } from "../context/spacingClasses";
 import {
   buildOptimizedImageUrl,
   fetchSlideshowPhotos,
   getBlurPreviewUrl,
+  getImageAspectRatio,
   getResponsiveSlideWidth,
 } from "../lib/sanity";
+
+// Reserve clean top/bottom breathing room + album link bar so photos never clip (works on old TV browsers too)
+const SLIDESHOW_MAX_H_WITH_BAR =
+  "[--slide-max-h:calc(var(--vh-full)*0.64)] lg:[--slide-max-h:calc(var(--vh-full)-134px)] xl2:[--slide-max-h:calc(var(--vh-full)-150px)] xl25:[--slide-max-h:calc(var(--vh-full)-178px)]";
 
 export default function Slideshow() {
   const [slides, setSlides] = useState<SlideImageItem[]>([]);
@@ -23,16 +31,24 @@ export default function Slideshow() {
       .then((photos) => {
         if (!isMounted) return;
 
-        let mappedSlides: SlideImageItem[] = photos.map((photo) => ({
-          id: photo.photoKey,
-          src: buildOptimizedImageUrl(photo.image, {
-            width: slideWidth,
-            quality: 85,
-          }),
-          blurPreviewUrl: getBlurPreviewUrl(photo.image),
-          cornerNote: photo.cornerNote,
-          alt: photo.altText || photo.galleryTitle,
-        }));
+        let mappedSlides: SlideImageItem[] = photos.map((photo) => {
+          const basePath =
+            photo.galleryType === "photoStory"
+              ? "/photo-stories"
+              : "/photography";
+          return {
+            id: photo.photoKey,
+            src: buildOptimizedImageUrl(photo.image, {
+              width: slideWidth,
+              quality: 92,
+            }),
+            blurPreviewUrl: getBlurPreviewUrl(photo.image),
+            aspectRatio: getImageAspectRatio(photo.image),
+            albumTitle: photo.galleryTitle,
+            albumPath: `${basePath}/${encodeURIComponent(photo.galleryTitle)}`,
+            alt: photo.altText || photo.galleryTitle,
+          };
+        });
 
         // Shuffle for a fresh random sequence on every visit
         mappedSlides = shuffleArray(mappedSlides);
@@ -56,39 +72,58 @@ export default function Slideshow() {
     setActiveIndex(nextIndex);
   }, []);
 
-  const activeNote = slides[activeIndex]?.cornerNote;
+  const activeSlide = slides[activeIndex];
+  const albumTitle = activeSlide?.albumTitle || "";
+  const albumPath = activeSlide?.albumPath || "/photography";
+
+  const abovePhotoSlot = activeSlide ? (
+    <div className="mb-2.5 flex items-baseline justify-between gap-4">
+      <span className="truncate text-xs uppercase tracking-[0.18em] text-gray-400 xl2:text-[14px] xl25:text-[16px] xxl:text-[20px]">
+        {albumTitle}
+      </span>
+      <Link
+        to={albumPath}
+        className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 transition-colors hover:text-gray-900 sm:text-sm xl2:text-[16px] xl25:text-[18px] xxl:text-[22px]"
+      >
+        <span>See album</span>
+        <ArrowRight className="h-3.5 w-3.5 text-gaga xl2:h-4 xl2:w-4" />
+      </Link>
+    </div>
+  ) : undefined;
 
   return (
     <PageContainer>
-      {/* Desktop shows the active photo's optional note at the bottom-left under the side menu */}
-      <Menu bottomNote={activeNote} />
+      <Menu />
 
-      {/* Top-aligned: sticks neatly below the nav on mobile/tablet, and flush with GAGALENS (52px) on desktop */}
-      <main className="flex min-h-0 flex-1 flex-col bg-white px-4 pb-8 pt-6 sm:px-8 sm:pt-6 lg:h-[100dvh] lg:px-10 lg:pb-10 lg:pt-[52px] xl:px-12">
+      {/* Top-aligned: sticks neatly below the nav on mobile/tablet, and flush with GAGALENS on desktop & 2560px+ */}
+      <main
+        className={`flex min-h-0 flex-1 flex-col bg-white pb-8 lg:h-[var(--vh-full)] lg:pb-8 ${MAIN_CONTENT_PADDING}`}
+      >
         <h1 className="sr-only">Slideshow</h1>
 
         {isLoading ? (
-          <div className="flex flex-1 items-center justify-center p-10 text-gray-400">
-            Loading...
+          <div className="flex h-[calc(var(--vh-full)*0.68)] min-h-0 w-full shrink-0 items-start justify-center [--slide-max-h:calc(var(--vh-full)*0.68)] lg:h-full lg:flex-1 lg:[--slide-max-h:calc(var(--vh-full)-92px)] xl2:[--slide-max-h:calc(var(--vh-full)-108px)] xl25:[--slide-max-h:calc(var(--vh-full)-152px)] xxl:[--slide-max-h:calc(var(--vh-full)-188px)]">
+            <div
+              aria-label="Loading slideshow"
+              style={{
+                width: "min(100%, calc(var(--slide-max-h) * 1.5))",
+              }}
+              className="relative max-h-[var(--slide-max-h)] max-w-full animate-pulse overflow-hidden bg-gray-100/70"
+            >
+              <div aria-hidden="true" style={{ paddingBottom: "66.6667%" }} />
+            </div>
           </div>
         ) : (
-          <>
-            <div className="flex h-[68dvh] min-h-0 w-full shrink-0 lg:h-full lg:flex-1">
-              <SliderImage
-                images={slides}
-                startIndex={activeIndex}
-                align="top"
-                onSlideChange={handleSlideChange}
-              />
-            </div>
-
-            {/* On mobile & tablet (where the desktop sidebar is hidden), show the photo note neatly below */}
-            {activeNote && (
-              <p className="mt-4 px-2 text-left text-sm leading-relaxed text-gray-500 lg:hidden">
-                {activeNote}
-              </p>
-            )}
-          </>
+          <div className="flex min-h-0 w-full flex-1">
+            <SliderImage
+              images={slides}
+              startIndex={activeIndex}
+              align="top"
+              stageMaxHeightClass={SLIDESHOW_MAX_H_WITH_BAR}
+              abovePhotoSlot={abovePhotoSlot}
+              onSlideChange={handleSlideChange}
+            />
+          </div>
         )}
       </main>
     </PageContainer>

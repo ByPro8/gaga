@@ -12,7 +12,11 @@ export type ExtraDesignVariant =
   | "live-search"
   | "split-showcase"
   | "a24-focus"
-  | "static-cards-corner-logos";
+  | "static-cards-corner-logos"
+  | "plain-paper"
+  | "plain-ledger"
+  | "plain-centered"
+  | "plain-bare";
 
 export const EXTRA_DESIGN_OPTIONS: Array<{
   id: ExtraDesignVariant;
@@ -27,6 +31,10 @@ export const EXTRA_DESIGN_OPTIONS: Array<{
   { id: "split-showcase", label: "11. Split Client Sidebar" },
   { id: "a24-focus", label: "12. Quiet Hover-Focus" },
   { id: "static-cards-corner-logos", label: "13. Flat Grid + Corner Logos" },
+  { id: "plain-paper", label: "14. Pure Paper List" },
+  { id: "plain-ledger", label: "15. Simple Year Ledger" },
+  { id: "plain-centered", label: "16. Plain Yellow Rules" },
+  { id: "plain-bare", label: "17. Bare Gallery Text" },
 ];
 
 interface ExtraLookProps {
@@ -320,16 +328,15 @@ export default function ProjectsDesignLabExtra({
   }
 
   // =========================================================================
-  // LOOK 8: MUSEUM EXHIBITION INDEX (NUMBERED + DOTTED LEADERS + TINY LOGOS)
+  // LOOK 8: MUSEUM EXHIBITION INDEX (DOTTED LEADERS + TINY LOGOS)
   // =========================================================================
   if (activeLook === "museum-index") {
-    let runningNumber = 1;
     return (
-      <div className="max-w-[780px] space-y-10">
+      <div className="max-w-[780px] space-y-10 xl2:max-w-[960px] xl25:max-w-[1160px]">
         {baseYears.map((yearGroup) => (
           <div key={yearGroup._id}>
             <div className="mb-4 flex items-center gap-4">
-              <span className="text-xs font-demi uppercase tracking-[0.22em] text-gray-500">
+              <span className="text-xs font-demi uppercase tracking-[0.22em] text-gray-500 xl2:text-[14px] xl25:text-[16px]">
                 {yearGroup.yearLabel}
               </span>
               <span className="h-px flex-1 bg-gray-200/80" />
@@ -337,7 +344,6 @@ export default function ProjectsDesignLabExtra({
 
             <div className="space-y-4">
               {yearGroup.entries.map((entry) => {
-                const indexLabel = String(runningNumber++).padStart(2, "0");
                 const matchedLogos = findLogosForCompany(
                   entry.company,
                   clientLogos,
@@ -346,10 +352,7 @@ export default function ProjectsDesignLabExtra({
                 return (
                   <div key={entry._key} className="group">
                     <div className="flex items-center gap-3">
-                      <span className="w-6 shrink-0 text-xs text-gray-300 transition-colors group-hover:text-gaga">
-                        {indexLabel}
-                      </span>
-                      <span className="text-[17px] text-gray-700">
+                      <span className="text-[17px] text-gray-700 xl2:text-[20px] xl25:text-[23px] xxl:text-[27px]">
                         {entry.title}
                       </span>
                       <span className="hidden flex-1 border-b border-dotted border-gray-300 sm:inline-block" />
@@ -358,17 +361,19 @@ export default function ProjectsDesignLabExtra({
                           <img
                             src={getLogoUrl(matchedLogos[0])}
                             alt={matchedLogos[0].name}
-                            className="h-5 w-auto max-w-[60px] object-contain opacity-85 mix-blend-multiply"
+                            className="h-5 w-auto max-w-[60px] object-contain opacity-85 mix-blend-multiply xl2:h-6 xl2:max-w-[76px]"
                           />
                         )}
                         {entry.company && (
-                          <span className="text-sm text-gray-500">
+                          <span className="text-sm text-gray-500 xl2:text-[16px] xl25:text-[19px]">
                             {entry.company}
                           </span>
                         )}
                       </div>
                     </div>
-                    <p className="pl-9 text-xs text-gray-400">{entry.role}</p>
+                    <p className="mt-0.5 text-xs text-gray-400 xl2:text-[14px] xl25:text-[16px]">
+                      {entry.role}
+                    </p>
                   </div>
                 );
               })}
@@ -654,7 +659,7 @@ export default function ProjectsDesignLabExtra({
               key={role}
               type="button"
               onClick={() => setStaticGridRole(role)}
-              className={`rounded-full border px-4 py-1.5 text-sm transition-colors focus:outline-none ${
+              className={`rounded-full border px-4 py-1.5 text-sm transition-colors focus:outline-none xl2:px-5 xl2:py-2 xl2:text-[16px] xl25:text-[18px] ${
                 staticGridRole === role
                   ? "border-gaga bg-gaga1/50 font-demi text-gray-700"
                   : "border-gray-200 bg-white text-gray-500 hover:border-gaga1 hover:text-gray-700"
@@ -676,12 +681,12 @@ export default function ProjectsDesignLabExtra({
             return (
               <article
                 key={`${entry.yearLabel}-${entry._key}`}
-                className="flex flex-col justify-between border-t border-gray-200/90 bg-[#FAFAFA]/70 px-5 py-5"
+                className="flex flex-col justify-between border-t border-gray-200/90 bg-[#FAFAFA]/70 px-5 py-5 xl2:px-6 xl2:py-6"
               >
                 <div>
                   {/* Top row: Year on left, Client Logo + Company Name paired cleanly in top-right corner */}
                   <div className="mb-4 flex items-start justify-between gap-4">
-                    <span className="inline-flex shrink-0 items-center gap-1.5 pt-0.5 text-xs font-demi tracking-wider text-gray-400">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 pt-0.5 text-xs font-demi tracking-wider text-gray-400 xl2:text-[14px] xl25:text-[16px]">
                       <span className="h-1.5 w-1.5 rounded-full bg-gaga" />
                       {entry.yearLabel}
                     </span>
@@ -696,12 +701,12 @@ export default function ProjectsDesignLabExtra({
                               src={url}
                               alt={client.name}
                               title={client.name}
-                              className="h-5 w-auto max-w-[68px] object-contain opacity-90 mix-blend-multiply"
+                              className="h-5 w-auto max-w-[68px] object-contain opacity-90 mix-blend-multiply xl2:h-6 xl2:max-w-[82px]"
                             />
                           ) : null;
                         })}
                         {entry.company && (
-                          <span className="text-xs font-demi text-gray-500">
+                          <span className="text-xs font-demi text-gray-500 xl2:text-[14px] xl25:text-[16px]">
                             {entry.company}
                           </span>
                         )}
@@ -710,14 +715,14 @@ export default function ProjectsDesignLabExtra({
                   </div>
 
                   {/* Project title */}
-                  <h2 className="text-lg leading-snug text-gray-700">
+                  <h2 className="text-lg leading-snug text-gray-700 xl2:text-[21px] xl25:text-[24px] xxl:text-[28px]">
                     {entry.title}
                   </h2>
                 </div>
 
                 {/* Plain editorial role text (no pill button feel) */}
                 {entry.role && (
-                  <p className="mt-4 text-xs tracking-wide text-gray-400">
+                  <p className="mt-4 text-xs tracking-wide text-gray-400 xl2:text-[14px] xl25:text-[16px]">
                     {entry.role}
                   </p>
                 )}
@@ -730,28 +735,151 @@ export default function ProjectsDesignLabExtra({
   }
 
   // =========================================================================
+  // LOOK 14: PURE PAPER LIST (Ultra-plain editorial CV stacked by year)
+  // =========================================================================
+  if (activeLook === "plain-paper") {
+    return (
+      <div className="w-full max-w-[760px] space-y-9 xl2:max-w-[920px] xl25:max-w-[1100px]">
+        {baseYears.map((yearGroup) => (
+          <section key={yearGroup._id}>
+            <h2 className="mb-3.5 text-sm font-demi tracking-widest text-gray-400 xl2:text-[16px] xl25:text-[18px]">
+              {yearGroup.yearLabel}
+            </h2>
+            <div className="space-y-4">
+              {yearGroup.entries.map((entry) => (
+                <div key={entry._key}>
+                  <div className="text-[17px] leading-snug text-gray-700 xl2:text-[20px] xl25:text-[23px] xxl:text-[27px]">
+                    {entry.title}
+                  </div>
+                  <div className="mt-0.5 text-sm text-gray-400 xl2:text-[16px] xl25:text-[18px]">
+                    {[entry.role, entry.company].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // LOOK 15: SIMPLE YEAR LEDGER (Year on left, plain credits stacked on right)
+  // =========================================================================
+  if (activeLook === "plain-ledger") {
+    return (
+      <div className="w-full max-w-[860px] space-y-8 xl2:max-w-[1040px] xl25:max-w-[1240px]">
+        {baseYears.map((yearGroup) => (
+          <section
+            key={yearGroup._id}
+            className="grid grid-cols-1 gap-2 border-t border-gray-100 pt-5 first:border-t-0 first:pt-0 sm:grid-cols-[110px_minmax(0,1fr)] sm:gap-8 xl2:grid-cols-[130px_minmax(0,1fr)]"
+          >
+            <h2 className="text-base font-normal text-gray-400 xl2:text-[18px] xl25:text-[21px]">
+              {yearGroup.yearLabel}
+            </h2>
+            <div className="space-y-4">
+              {yearGroup.entries.map((entry) => (
+                <div key={entry._key}>
+                  <div className="text-[17px] leading-snug text-gray-700 xl2:text-[20px] xl25:text-[23px] xxl:text-[27px]">
+                    {entry.title}
+                  </div>
+                  <div className="mt-0.5 text-sm text-gray-400 xl2:text-[16px] xl25:text-[18px]">
+                    {entry.role}
+                    {entry.company ? ` — ${entry.company}` : ""}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // LOOK 16: PLAIN YELLOW RULES (Flush-left calm CV with tiny yellow rule)
+  // =========================================================================
+  if (activeLook === "plain-centered") {
+    return (
+      <div className="w-full max-w-[740px] space-y-10 xl2:max-w-[900px] xl25:max-w-[1080px]">
+        {baseYears.map((yearGroup) => (
+          <section key={yearGroup._id}>
+            <h2 className="text-sm uppercase tracking-[0.22em] text-gray-400 xl2:text-[16px] xl25:text-[18px]">
+              {yearGroup.yearLabel}
+            </h2>
+            <div className="mb-4 mt-2 h-[1.5px] w-6 bg-gaga" />
+            <div className="space-y-4">
+              {yearGroup.entries.map((entry) => (
+                <div key={entry._key}>
+                  <div className="text-[17px] leading-snug text-gray-700 xl2:text-[20px] xl25:text-[23px] xxl:text-[27px]">
+                    {entry.title}
+                  </div>
+                  <div className="mt-0.5 text-sm text-gray-400 xl2:text-[16px] xl25:text-[18px]">
+                    {[entry.role, entry.company].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // LOOK 17: BARE GALLERY TEXT (Maximum simplicity — single clean lines, zero borders)
+  // =========================================================================
+  if (activeLook === "plain-bare") {
+    return (
+      <div className="w-full max-w-[780px] space-y-8 xl2:max-w-[960px] xl25:max-w-[1160px]">
+        {baseYears.map((yearGroup) => (
+          <section key={yearGroup._id}>
+            <h2 className="mb-3 text-xs tracking-[0.2em] text-gray-400 xl2:text-[14px] xl25:text-[16px]">
+              {yearGroup.yearLabel}
+            </h2>
+            <ul className="space-y-2.5">
+              {yearGroup.entries.map((entry) => (
+                <li
+                  key={entry._key}
+                  className="text-[16px] leading-relaxed text-gray-400 xl2:text-[19px] xl25:text-[22px] xxl:text-[26px]"
+                >
+                  <span className="text-gray-700">{entry.title}</span>
+                  {entry.role && <span>, {entry.role}</span>}
+                  {entry.company && <span> — {entry.company}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    );
+  }
+
+  // =========================================================================
   // LOOK 12: QUIET HOVER-FOCUS LIST + INLINE CLIENT LOGO
   // Ultra-calm white gallery list: hover one row to softly dim the others
   // =========================================================================
   return (
-    <div className="max-w-[780px]">
+    <div className="max-w-[780px] xl2:max-w-[960px] xl25:max-w-[1160px]">
       <div className="group/list divide-y divide-gray-100 border-t border-gray-200/80">
         {flatEntries.map((entry) => {
           const matchedLogos = findLogosForCompany(entry.company, clientLogos);
           return (
             <div
               key={`${entry.yearLabel}-${entry._key}`}
-              className="flex flex-col gap-1.5 py-4 transition-all duration-300 group-hover/list:opacity-35 hover:!opacity-100 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-1.5 py-4 transition-all duration-300 group-hover/list:opacity-35 hover:!opacity-100 sm:flex-row sm:items-center sm:justify-between xl2:py-5"
             >
               <div className="flex items-baseline gap-4">
-                <span className="w-16 shrink-0 text-xs tracking-wider text-gray-400">
+                <span className="w-16 shrink-0 text-xs tracking-wider text-gray-400 xl2:w-20 xl2:text-[14px] xl25:text-[16px]">
                   {entry.yearLabel}
                 </span>
                 <div>
-                  <h2 className="text-lg font-normal text-gray-700">
+                  <h2 className="text-lg font-normal text-gray-700 xl2:text-[21px] xl25:text-[24px] xxl:text-[28px]">
                     {entry.title}
                   </h2>
-                  <p className="text-xs text-gray-400">{entry.role}</p>
+                  <p className="text-xs text-gray-400 xl2:text-[14px] xl25:text-[16px]">
+                    {entry.role}
+                  </p>
                 </div>
               </div>
 
@@ -760,11 +888,11 @@ export default function ProjectsDesignLabExtra({
                   <img
                     src={getLogoUrl(matchedLogos[0])}
                     alt={matchedLogos[0].name}
-                    className="h-6 w-auto max-w-[75px] object-contain mix-blend-multiply"
+                    className="h-6 w-auto max-w-[75px] object-contain mix-blend-multiply xl2:h-7 xl2:max-w-[90px]"
                   />
                 )}
                 {entry.company && (
-                  <span className="text-sm text-gray-500 sm:text-right">
+                  <span className="text-sm text-gray-500 sm:text-right xl2:text-[16px] xl25:text-[18px]">
                     {entry.company}
                   </span>
                 )}

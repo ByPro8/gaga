@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSiteSettings } from "../context/SiteSettingsContext";
-import { buildOptimizedImageUrl } from "../lib/sanity";
+import {
+  buildOptimizedImageUrl,
+  getBlurPreviewUrl,
+  getImageAspectRatio,
+} from "../lib/sanity";
+import { MAIN_CONTENT_PADDING } from "../context/spacingClasses";
+import ProtectedCanvasImage from "./ProtectedCanvasImage";
 
 export default function MainImage() {
   const { settings } = useSiteSettings();
-  const imageRef = useRef<HTMLImageElement | null>(null);
 
   // Only watch the 2560px threshold so ultrawide monitors get a sharper Sanity image
   const [isUltraWide, setIsUltraWide] = useState(
     () => window.matchMedia("(min-width: 2560px)").matches,
   );
-  const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 2560px)");
@@ -22,41 +26,45 @@ export default function MainImage() {
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
-  // Load Home wallpaper directly from Sanity (auto-sized for standard vs 2560px+ screens)
+  // Load Home wallpaper directly from Sanity (maximum crispness on big/4K displays)
   const imageSrc = settings?.homeWallpaper
     ? buildOptimizedImageUrl(settings.homeWallpaper, {
-        width: isUltraWide ? 2800 : 1800,
-        quality: 85,
+        width: isUltraWide ? 3400 : 2400,
+        quality: 90,
       })
     : "";
-
-  // Check if Safari/browser already loaded the image from cache so it never stays invisible
-  useEffect(() => {
-    const img = imageRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setIsImageLoaded(true);
-    } else {
-      setIsImageLoaded(false);
-    }
-  }, [imageSrc]);
+  const blurPreviewUrl = getBlurPreviewUrl(settings?.homeWallpaper);
+  const ratio = getImageAspectRatio(settings?.homeWallpaper);
 
   return (
-    /* Top-aligned: sticks neatly below the nav on tablet, and flush with GAGALENS (52px) on desktop */
-    <main className="hidden min-w-0 flex-1 items-start justify-center px-6 pb-8 pt-6 sm:flex lg:h-[100dvh] lg:justify-start lg:px-10 lg:pb-10 lg:pt-[52px] xl:px-12">
+    /* Top-aligned: sticks neatly below the nav on tablet, and flush with GAGALENS on desktop & 2560px+ */
+    <main
+      className={`hidden min-w-0 flex-1 select-none items-start justify-center pb-8 [--home-max-h:calc(var(--vh-full)*0.74)] sm:flex lg:h-[var(--vh-full)] lg:justify-start lg:pb-10 lg:[--home-max-h:calc(var(--vh-full)-108px)] xl2:[--home-max-h:calc(var(--vh-full)-130px)] xl25:[--home-max-h:calc(var(--vh-full)-180px)] ${MAIN_CONTENT_PADDING}`}
+    >
       {imageSrc && (
-        <img
-          ref={imageRef}
-          src={imageSrc}
-          alt="Levan Gaga Kapanadze portfolio wallpaper"
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-          onLoad={() => setIsImageLoaded(true)}
-          onError={() => setIsImageLoaded(true)}
-          className={`max-h-[75dvh] w-auto max-w-full object-contain transition-opacity duration-300 lg:max-h-[calc(100dvh-92px)] ${
-            isImageLoaded ? "opacity-100" : "opacity-0"
-          }`}
-        />
+        <div
+          data-protected-photo="true"
+          onContextMenu={(event) => event.preventDefault()}
+          onDragStart={(event) => event.preventDefault()}
+          style={{
+            width: `min(100%, calc(var(--home-max-h) * ${ratio}))`,
+          }}
+          className="relative max-h-[var(--home-max-h)] max-w-full select-none overflow-hidden bg-gray-50/75"
+        >
+          {/* Universal padding-bottom aspect sizer works even on older Smart TV browsers */}
+          <div
+            aria-hidden="true"
+            style={{ paddingBottom: `${(100 / ratio).toFixed(4)}%` }}
+          />
+          <ProtectedCanvasImage
+            src={imageSrc}
+            blurPreviewUrl={blurPreviewUrl}
+            alt="Levan Gaga Kapanadze portfolio wallpaper"
+            eager
+            fit="contain"
+            className="absolute inset-0 z-10 block h-full w-full"
+          />
+        </div>
       )}
     </main>
   );

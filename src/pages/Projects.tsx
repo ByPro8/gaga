@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import Menu from "../components/Menu";
-import BackToHome from "../components/BackToHome";
+import PageContainer from "../components/PageContainer";
+import ContentContainer from "../components/ContentContainer";
 import { useSiteSettings } from "../context/SiteSettingsContext";
+import { useDesignLab } from "../context/useDesignLab";
+import { DESKTOP_PAGE_TITLE } from "../context/spacingClasses";
 import { fetchProjects } from "../lib/sanity";
 import type { CmsProjectYear } from "../types/cms";
 import ProjectsDesignLabExtra, {
@@ -12,36 +15,22 @@ import ProjectsDesignLabExtra, {
   type ExtraDesignVariant,
 } from "../components/ProjectsDesignLabExtra";
 
-type CoreDesignVariant =
-  | "client-cards"
-  | "editorial-grid"
-  | "magazine-years"
-  | "year-accordion";
-
-type DesignVariant = CoreDesignVariant | ExtraDesignVariant;
-
-const DESIGN_OPTIONS: Array<{ id: DesignVariant; label: string }> = [
-  { id: "client-cards", label: "1. Client Cards" },
-  { id: "editorial-grid", label: "2. Card Grid + Roles" },
-  { id: "magazine-years", label: "3. Big Yellow Years" },
-  { id: "year-accordion", label: "4. Year Accordion" },
-  ...EXTRA_DESIGN_OPTIONS,
-];
-
 export default function Projects() {
   const { settings } = useSiteSettings();
+  const { lab } = useDesignLab();
   const [projectYears, setProjectYears] = useState<CmsProjectYear[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Temporary preview switcher — all 13 looks use ONLY GAGALENS white + gray + yellow
-  const [activeLook, setActiveLook] = useState<DesignVariant>(
-    "static-cards-corner-logos",
-  );
-  const [showAllProjects, setShowAllProjects] = useState(false);
+  const activeLook = lab.projectsLook;
+  const showAllProjects = lab.projectsShowAll;
 
   const [selectedClient, setSelectedClient] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<string>("All");
   const [openYearIds, setOpenYearIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setSelectedClient(null);
+  }, [activeLook, showAllProjects]);
 
   useEffect(() => {
     let isMounted = true;
@@ -68,28 +57,20 @@ export default function Projects() {
     };
   }, []);
 
-  const { featuredYears, featuredCount, totalCount } = useMemo(() => {
-    let total = 0;
-    let featured = 0;
+  const featuredYears = useMemo(() => {
     const filteredYears: CmsProjectYear[] = [];
 
     for (const yearGroup of projectYears) {
-      total += yearGroup.entries.length;
       const starred = yearGroup.entries.filter((entry) => entry.isFeatured);
       if (starred.length > 0) {
-        featured += starred.length;
         filteredYears.push({ ...yearGroup, entries: starred });
       }
     }
 
-    return {
-      featuredYears: filteredYears,
-      featuredCount: featured,
-      totalCount: total,
-    };
+    return filteredYears;
   }, [projectYears]);
 
-  const hasFeatured = featuredCount > 0;
+  const hasFeatured = featuredYears.length > 0;
   const baseYears =
     hasFeatured && !showAllProjects ? featuredYears : projectYears;
   const clientLogos = settings?.clientLogos ?? [];
@@ -134,79 +115,14 @@ export default function Projects() {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col lg:flex-row">
+    <PageContainer>
       <Menu />
 
-      <div className="h-screen w-full min-w-[300px] overflow-y-auto px-6 pb-20 pt-[48px] text-gray-500 sm:px-10 lg:px-12 lg:pt-[56px]">
-        <div className="max-w-[960px]">
-          {/* TEMPORARY DESIGN SWITCHER BAR — strictly white + gray + GAGALENS yellow */}
-          <div className="mb-8 rounded-xl border border-gaga1 bg-[#FFFDF7] p-3">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-demi uppercase tracking-wider text-gray-500">
-                Design Lab — 13 clean white/gray/yellow looks
-              </span>
-              {hasFeatured && (
-                <div className="flex items-center gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAllProjects(false);
-                      setSelectedClient(null);
-                    }}
-                    className={`rounded-full border px-3 py-1 transition-colors focus:outline-none ${
-                      !showAllProjects
-                        ? "border-gaga bg-gaga1/60 font-demi text-gray-800"
-                        : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
-                    }`}
-                  >
-                    Selected ({featuredCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAllProjects(true);
-                      setSelectedClient(null);
-                    }}
-                    className={`rounded-full border px-3 py-1 transition-colors focus:outline-none ${
-                      showAllProjects
-                        ? "border-gaga bg-gaga1/60 font-demi text-gray-800"
-                        : "border-gray-200 bg-white text-gray-500 hover:border-gray-300"
-                    }`}
-                  >
-                    All ({totalCount})
-                  </button>
-                </div>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {DESIGN_OPTIONS.map((option) => (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveLook(option.id);
-                    setSelectedClient(null);
-                  }}
-                  className={`rounded-lg border px-2.5 py-1 text-xs transition-all focus:outline-none ${
-                    activeLook === option.id
-                      ? "border-gaga bg-gaga1/60 font-demi text-gray-800"
-                      : "border-gray-200 bg-white text-gray-500 hover:border-gaga1 hover:text-gray-700"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Page title */}
-          <div className="mb-8 flex items-center justify-between">
-            <h1 className="flex items-center text-[29px] font-normal text-gray-500">
-              <span className="lg:hidden">
-                <BackToHome />
-              </span>
-              Projects
-            </h1>
+      <ContentContainer hideBackButton={true}>
+        <div className="w-full sm:mx-auto sm:max-w-[820px] lg:mx-0 lg:max-w-[1040px] xl2:max-w-[1220px] xl25:max-w-[1480px] xxl:max-w-[1840px]">
+          {/* Page title — shown on mobile and desktop; hidden on tablet since top nav highlights Projects */}
+          <div className="flex items-center justify-between sm:hidden lg:flex">
+            <h1 className={DESKTOP_PAGE_TITLE}>Projects</h1>
           </div>
 
           {isLoading ? (
@@ -272,25 +188,25 @@ export default function Projects() {
                   <div className="space-y-6">
                     {clientFilteredYears.map((yearGroup) => (
                       <div key={yearGroup._id}>
-                        <h2 className="mb-3 text-xs font-demi tracking-widest text-gray-400">
+                        <h2 className="mb-3 text-xs font-demi tracking-widest text-gray-400 xl2:text-[14px] xl25:text-[16px]">
                           {yearGroup.yearLabel}
                         </h2>
                         <div className="space-y-2">
                           {yearGroup.entries.map((entry) => (
                             <div
                               key={entry._key}
-                              className="flex flex-col justify-between gap-1 rounded-lg border border-transparent border-l-2 border-l-gray-200 bg-[#FAFAFA] px-4 py-3 transition-all hover:border-l-gaga hover:bg-[#FFFDF7] sm:flex-row sm:items-center"
+                              className="flex flex-col justify-between gap-1 rounded-lg border border-transparent border-l-2 border-l-gray-200 bg-[#FAFAFA] px-4 py-3 transition-all hover:border-l-gaga hover:bg-[#FFFDF7] sm:flex-row sm:items-center xl2:px-5 xl2:py-3.5"
                             >
                               <div>
-                                <div className="text-[17px] text-gray-700">
+                                <div className="text-[17px] text-gray-700 xl2:text-[19px] xl25:text-[22px] xxl:text-[26px]">
                                   {entry.title}
                                 </div>
-                                <div className="text-xs text-gray-400">
+                                <div className="text-xs text-gray-400 xl2:text-[14px] xl25:text-[16px]">
                                   {entry.role}
                                 </div>
                               </div>
                               {entry.company && (
-                                <span className="shrink-0 text-xs font-demi text-gray-500">
+                                <span className="shrink-0 text-xs font-demi text-gray-500 xl2:text-[14px] xl25:text-[16px]">
                                   {entry.company}
                                 </span>
                               )}
@@ -333,17 +249,17 @@ export default function Projects() {
                       >
                         <div>
                           <div className="mb-3 flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-xs font-demi tracking-wider text-gray-400">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-demi tracking-wider text-gray-400 xl2:text-[14px] xl25:text-[16px]">
                               <span className="h-2 w-2 rounded-full bg-gaga" />
                               {entry.yearLabel}
                             </span>
                             {entry.company && (
-                              <span className="text-right text-xs font-demi text-gray-500">
+                              <span className="text-right text-xs font-demi text-gray-500 xl2:text-[14px] xl25:text-[16px]">
                                 {entry.company}
                               </span>
                             )}
                           </div>
-                          <h2 className="text-lg leading-snug text-gray-700">
+                          <h2 className="text-lg leading-snug text-gray-700 xl2:text-[20px] xl25:text-[23px]">
                             {entry.title}
                           </h2>
                         </div>
@@ -353,7 +269,7 @@ export default function Projects() {
                             {entry.role.split(",").map((part) => (
                               <span
                                 key={part}
-                                className="rounded-md bg-white px-2.5 py-0.5 text-xs text-gray-400 ring-1 ring-gray-200/70"
+                                className="rounded-md bg-white px-2.5 py-0.5 text-xs text-gray-400 ring-1 ring-gray-200/70 xl2:text-[13px] xl25:text-[15px]"
                               >
                                 {part.trim()}
                               </span>
@@ -394,14 +310,14 @@ export default function Projects() {
                             key={entry._key}
                             className="border-b border-gray-100 pb-4"
                           >
-                            <p className="text-xs uppercase tracking-widest text-gray-400">
+                            <p className="text-xs uppercase tracking-widest text-gray-400 xl2:text-[13px] xl25:text-[15px]">
                               {entry.role}
                             </p>
-                            <h2 className="mt-1 text-lg text-gray-700">
+                            <h2 className="mt-1 text-lg text-gray-700 xl2:text-[20px] xl25:text-[23px]">
                               {entry.title}
                             </h2>
                             {entry.company && (
-                              <p className="mt-1 text-sm font-demi text-gray-500">
+                              <p className="mt-1 text-sm font-demi text-gray-500 xl2:text-[16px] xl25:text-[18px]">
                                 {entry.company}
                               </p>
                             )}
@@ -417,7 +333,7 @@ export default function Projects() {
                   LOOK 4: CLEAN LOGOS + COLLAPSIBLE YEAR ACCORDION (NO STATS BOX!)
                  ================================================================= */}
               {activeLook === "year-accordion" && (
-                <div className="max-w-[780px]">
+                <div className="max-w-[780px] xl2:max-w-[920px] xl25:max-w-[1100px]">
                   {clientLogos.length > 0 && (
                     <div className="mb-8 flex flex-wrap items-center gap-6">
                       {clientLogos.map((client) => {
@@ -453,11 +369,11 @@ export default function Projects() {
                               ) : (
                                 <ChevronRight className="h-4 w-4 text-gray-400" />
                               )}
-                              <span className="text-xl text-gray-600">
+                              <span className="text-xl text-gray-600 xl2:text-2xl xl25:text-[28px]">
                                 {yearGroup.yearLabel}
                               </span>
                             </div>
-                            <span className="text-xs text-gray-400">
+                            <span className="text-xs text-gray-400 xl2:text-sm xl25:text-base">
                               {yearGroup.entries.length}{" "}
                               {yearGroup.entries.length === 1
                                 ? "project"
@@ -470,18 +386,18 @@ export default function Projects() {
                               {yearGroup.entries.map((entry) => (
                                 <div
                                   key={entry._key}
-                                  className="flex flex-wrap items-baseline justify-between gap-2 text-base"
+                                  className="flex flex-wrap items-baseline justify-between gap-2 text-base xl2:text-[18px] xl25:text-[21px]"
                                 >
                                   <div>
                                     <span className="text-gray-700">
                                       {entry.title}
                                     </span>
-                                    <span className="ml-2 text-sm text-gray-400">
+                                    <span className="ml-2 text-sm text-gray-400 xl2:text-[16px] xl25:text-[18px]">
                                       ({entry.role})
                                     </span>
                                   </div>
                                   {entry.company && (
-                                    <span className="text-sm font-demi text-gray-500">
+                                    <span className="text-sm font-demi text-gray-500 xl2:text-[16px] xl25:text-[18px]">
                                       {entry.company}
                                     </span>
                                   )}
@@ -510,7 +426,7 @@ export default function Projects() {
             </>
           )}
         </div>
-      </div>
-    </div>
+      </ContentContainer>
+    </PageContainer>
   );
 }

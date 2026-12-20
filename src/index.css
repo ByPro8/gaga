@@ -11,6 +11,15 @@
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: var(--vh-full);
   background-color: #ffffff;
+}
+
+img,
+canvas,
+[data-protected-photo] {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
 }

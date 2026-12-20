@@ -19,12 +19,10 @@ interface PhotographyProps {
   pageTitle?: string;
 }
 
-// Map Gaga's 1 / 2 / 3 per-row choice from Sanity into responsive Tailwind grid columns
-function getGridColumnsClass(perRow: 1 | 2 | 3): string {
-  if (perRow === 1) return "grid-cols-1 max-w-[780px]";
-  if (perRow === 3) return "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3";
-  return "grid-cols-1 sm:grid-cols-2";
-}
+// Clean automatic responsive cover grid for both Photography and Photo Stories:
+// Phone (< 640px): 1 | Tablet & Small Laptop (640–1279px): 2 | Laptop (1280–1899px): 3 | Full HD+ (1900px+): 4
+const GALLERY_OVERVIEW_GRID =
+  "grid-cols-1 sm:grid-cols-2 lg2:grid-cols-3 xl2:grid-cols-4 max-w-[1920px] xl25:max-w-[2200px] xxl:max-w-[2600px]";
 
 export default function Photography({
   galleryType = "album",
@@ -34,6 +32,8 @@ export default function Photography({
   const { settings } = useSiteSettings();
   const [galleries, setGalleries] = useState<CmsGallery[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const isStories = galleryType === "photoStory";
 
   useEffect(() => {
     let isMounted = true;
@@ -55,67 +55,92 @@ export default function Photography({
     };
   }, [galleryType]);
 
-  // Read grid density from Sanity Site Settings (defaults to 2 per row)
-  const itemsPerRow: 1 | 2 | 3 =
-    galleryType === "photoStory"
-      ? (settings?.storiesPerRow ?? 2)
-      : (settings?.albumsPerRow ?? 2);
+  const storiesIntro = settings?.photoStoriesIntro?.trim() || "";
 
-  // Request appropriately sized cover images based on how large each card is on screen
-  const coverImageWidth = itemsPerRow === 1 ? 1400 : itemsPerRow === 2 ? 900 : 700;
+  const storiesHeader = (
+    <header className="mb-8 max-w-[820px] lg:mb-11 xl:max-w-[880px] xl2:max-w-[1120px] xl25:max-w-[1440px]">
+      <h1 className="block text-[24px] font-normal leading-tight text-gray-600 sm:hidden lg:block lg:text-[28px] xl2:text-[34px] xl25:text-[40px]">
+        Stories
+      </h1>
+      {storiesIntro && (
+        <p className="mt-3 whitespace-pre-line text-sm leading-[1.75] text-gray-500 sm:mt-0 sm:text-[15px] lg:mt-4 lg:text-[16px] xl2:text-[19px] xl25:text-[22px] xxl:text-[26px]">
+          {storiesIntro}
+        </p>
+      )}
+    </header>
+  );
 
   return (
     <PageContainer>
       <Menu />
-      <ContentContainer
-        className={`grid gap-8 ${getGridColumnsClass(itemsPerRow)}`}
-        title={pageTitle}
-        hideBackButton={true}
-      >
-        {isLoading ? (
-          <p className="text-gray-400">Loading...</p>
-        ) : galleries.length === 0 ? (
-          <p className="text-gray-400">No items published yet.</p>
+
+      <ContentContainer>
+        {isStories ? (
+          storiesHeader
         ) : (
-          galleries.map((gallery, index) => {
-            const coverUrl = buildOptimizedImageUrl(gallery.coverImage, {
-              width: coverImageWidth,
-              quality: 82,
-            });
-            const blurPreview = getBlurPreviewUrl(gallery.coverImage);
-
-            return (
-              <Link
-                key={gallery._id}
-                to={`${basePath}/${encodeURIComponent(gallery.title)}`}
-                className="group block"
-              >
-                <div className="relative flex aspect-square items-center justify-center overflow-hidden bg-gray-100 transition duration-300 group-hover:opacity-90">
-                  {coverUrl && (
-                    <LazyImage
-                      src={coverUrl}
-                      blurPreviewUrl={blurPreview}
-                      alt={gallery.title}
-                      eager={index < 2}
-                    />
-                  )}
-                </div>
-
-                {/* Gallery title and optional year(s) below the cover photo */}
-                <div className="mt-3 flex items-baseline justify-between gap-3">
-                  <h2 className="text-lg text-gray-700 transition-colors group-hover:text-black">
-                    {gallery.title}
-                  </h2>
-                  {gallery.years && (
-                    <span className="shrink-0 text-sm text-gray-400">
-                      {gallery.years}
-                    </span>
-                  )}
-                </div>
-              </Link>
-            );
-          })
+          <h1 className="sr-only">{pageTitle}</h1>
         )}
+
+        <div className={`grid gap-6 lg:gap-7 ${GALLERY_OVERVIEW_GRID}`}>
+          {isLoading ? (
+            <p className="text-gray-400">Loading...</p>
+          ) : galleries.length === 0 ? (
+            <p className="text-gray-400">No items published yet.</p>
+          ) : (
+            galleries.map((gallery, index) => {
+              const coverWidth =
+                typeof window !== "undefined" && window.innerWidth < 640
+                  ? 720
+                  : typeof window !== "undefined" &&
+                      (window.innerWidth >= 1900 ||
+                        (window.devicePixelRatio || 1) >= 1.5)
+                    ? 1050
+                    : 850;
+              const coverUrl = buildOptimizedImageUrl(gallery.coverImage, {
+                width: coverWidth,
+                quality: 84,
+              });
+              const blurPreview = getBlurPreviewUrl(gallery.coverImage);
+
+              return (
+                <Link
+                  key={gallery._id}
+                  to={`${basePath}/${encodeURIComponent(gallery.title)}`}
+                  className="group block"
+                >
+                  {/* Universal padding-bottom 1:1 square frame works on all browsers including older Smart TVs */}
+                  <div className="relative w-full overflow-hidden bg-gray-100 pb-[100%] transition-opacity duration-300 group-hover:opacity-90">
+                    <div className="absolute inset-0">
+                      {coverUrl && (
+                        <LazyImage
+                          src={coverUrl}
+                          blurPreviewUrl={blurPreview}
+                          alt={gallery.title}
+                          eager={index < 3}
+                        />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Photography hides cover labels (titles sit inside the cover art);
+                      Photo Stories shows clean Title + Years stacked underneath like gagalens.com */}
+                  {isStories && (
+                    <div className="mt-2.5">
+                      <h2 className="text-[15px] leading-snug text-gray-700 transition-colors group-hover:text-black xl2:text-[18px] xl25:text-[21px] xxl:text-[25px]">
+                        {gallery.title}
+                      </h2>
+                      {gallery.years && (
+                        <p className="mt-0.5 text-xs text-gray-400 xl2:text-[14px] xl25:text-[16px] xxl:text-[19px]">
+                          {gallery.years}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </Link>
+              );
+            })
+          )}
+        </div>
       </ContentContainer>
     </PageContainer>
   );

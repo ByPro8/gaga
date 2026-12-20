@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import ProtectedCanvasImage from "./ProtectedCanvasImage";
 
 interface LazyImageProps {
   src: string;
@@ -13,7 +14,7 @@ interface LazyImageProps {
   highPriority?: boolean;
   className?: string;
   wrapperClassName?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }
 
 export default function LazyImage({
@@ -27,49 +28,23 @@ export default function LazyImage({
   wrapperClassName = "h-full w-full",
   style,
 }: LazyImageProps) {
-  const imageRef = useRef<HTMLImageElement | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  // When the photo URL changes (or on first mount in Safari with a cached image),
-  // check if the browser ALREADY finished loading it so we never get stuck on the blur!
-  useEffect(() => {
-    const img = imageRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setIsLoaded(true);
-    } else {
-      setIsLoaded(false);
-    }
-  }, [src]);
-
-  const objectFitClass = fit === "contain" ? "object-contain" : "object-cover";
+  const positionClass = wrapperClassName.includes("absolute") ? "" : "relative";
 
   return (
     <div
-      className={`relative overflow-hidden ${wrapperClassName}`}
+      data-protected-photo="true"
+      onContextMenu={(event) => event.preventDefault()}
+      onDragStart={(event) => event.preventDefault()}
+      className={`${positionClass} select-none overflow-hidden bg-gray-50/75 ${wrapperClassName}`}
       style={style}
     >
-      {/* Instant blurred preview while the real WebP/AVIF photo downloads */}
-      {blurPreviewUrl && !isLoaded && (
-        <img
-          src={blurPreviewUrl}
-          alt=""
-          aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 h-full w-full scale-105 blur-md ${objectFitClass}`}
-        />
-      )}
-
-      <img
-        ref={imageRef}
+      <ProtectedCanvasImage
         src={src}
         alt={alt}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-        fetchPriority={highPriority ? "high" : undefined}
-        onLoad={() => setIsLoaded(true)}
-        onError={() => setIsLoaded(true)}
-        className={`relative z-10 h-full w-full transition-opacity duration-200 ${objectFitClass} ${
-          isLoaded ? "opacity-100" : "opacity-0"
-        } ${className}`}
+        blurPreviewUrl={blurPreviewUrl}
+        eager={eager || highPriority}
+        fit={fit}
+        className={`relative z-10 h-full w-full ${className}`}
       />
     </div>
   );

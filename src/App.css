@@ -3,6 +3,18 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    /* Universal viewport height: falls back to 100vh on Smart TV / older browsers,
+       upgrades to 100dvh on modern phones so dynamic address bars never clip content */
+    --vh-full: 100vh;
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --vh-full: 100dvh;
+    }
+  }
+
   html,
   body,
   #root {
@@ -11,6 +23,10 @@
     width: 100%;
     min-height: 100%;
     background-color: #ffffff;
+  }
+
+  html {
+    scrollbar-gutter: stable;
   }
 
   html,

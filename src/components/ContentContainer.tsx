@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import BackToHome from "./BackToHome";
+import { MAIN_CONTENT_PADDING } from "../context/spacingClasses";
 
 interface ContentContainerProps {
   children: ReactNode;
@@ -7,16 +8,20 @@ interface ContentContainerProps {
   title?: string;
   // Optional muted text beside the title (e.g. album years "2007–2016")
   titleMeta?: string;
-  // Show the page <h1> on desktop too (used on About & Contact; photo grids stay flush at top)
+  // Show the page <h1> on tablet (640–1023px) — off by default since tablet always shows nav
+  showTitleOnTablet?: boolean;
+  // Show the page <h1> on desktop (1024px+)
   showTitleOnDesktop?: boolean;
-  // Optional back-button destination & accessible label (shown on mobile/tablet only)
+  // Center the title & optional meta cleanly (used inside Albums & Photo Stories)
+  centerTitle?: boolean;
+  // Optional back-button destination & accessible label
   backTo?: string;
   backLabel?: string;
-  // Hide the back arrow on mobile/tablet too (for top-level pages that already have the mobile menu)
+  // Hide the back arrow completely
   hideBackButton?: boolean;
   // Optional header block shown above the main content
   headerContent?: ReactNode;
-  // Hide headerContent on desktop (e.g. when desktop shows the album description under the left menu)
+  // Hide headerContent on desktop (e.g. when desktop shows description under left menu)
   hideHeaderOnDesktop?: boolean;
 }
 
@@ -25,30 +30,39 @@ export default function ContentContainer({
   className = "",
   title = "",
   titleMeta,
+  showTitleOnTablet = false,
   showTitleOnDesktop = false,
+  centerTitle = false,
   backTo = "/",
   backLabel = "Back to home",
   hideBackButton = false,
   headerContent,
   hideHeaderOnDesktop = false,
 }: ContentContainerProps) {
+  // Control visibility across Mobile (<640), Tablet (640-1023), Desktop (1024+)
+  const titleVisibilityClass = [
+    showTitleOnTablet ? "sm:flex" : "sm:hidden",
+    showTitleOnDesktop ? "lg:flex" : "lg:hidden",
+  ].join(" ");
+
   return (
-    /* Top padding matches Menu's lg:pt-[52px] so content & photos start flush with GAGALENS */
-    <main className="w-full min-w-0 flex-1 px-5 pb-16 pt-6 sm:px-8 sm:pt-8 lg:px-10 lg:pb-20 lg:pt-[52px] xl:px-12">
+    <main
+      className={`w-full min-w-0 flex-1 pb-16 lg:pb-20 ${MAIN_CONTENT_PADDING}`}
+    >
       {title && (
         <h1
-          className={`mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[26px] font-normal leading-tight text-gray-700 sm:text-[29px] lg:mb-8 ${
-            showTitleOnDesktop ? "" : "lg:hidden"
-          }`}
+          className={`mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[24px] font-normal leading-tight text-gray-700 sm:text-[27px] lg:mb-8 lg:text-[28px] lg:text-gray-600 xl2:text-[34px] xl25:text-[40px] ${
+            centerTitle ? "justify-center text-center" : ""
+          } ${titleVisibilityClass}`}
         >
-          {!hideBackButton && (
+          {!hideBackButton && !centerTitle && (
             <span className="lg:hidden">
               <BackToHome to={backTo} label={backLabel} />
             </span>
           )}
           <span>{title}</span>
           {titleMeta && (
-            <span className="text-base font-normal text-gray-400">
+            <span className="text-sm font-normal text-gray-400 sm:text-base xl2:text-[18px] xl25:text-[21px] xxl:text-[26px]">
               {titleMeta}
             </span>
           )}

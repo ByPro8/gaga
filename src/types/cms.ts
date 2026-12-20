@@ -32,6 +32,22 @@ export interface CmsImage {
 // Helper type accepted by our image URL builder
 export type OptimizableImage = CmsImage | SanityImageSource;
 
+// Modular layout styles available per gallery or per custom chapter in Sanity
+export type GalleryLayoutPreset =
+  | "justified"
+  | "uniform"
+  | "hero-grid"
+  | "magazine-rhythm"
+  | "filmstrip";
+
+export type GalleryColumns = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type GalleryMode = "normal" | "hero" | "sections";
+
+export type SectionLayoutType = "normal" | "hero";
+
+export type GalleryTextPlacement = "auto" | "sidebar" | "above";
+
 // Single photo inside a Photo Album or Photo Story
 export interface CmsGalleryPhoto extends CmsImage {
   _key: string;
@@ -40,17 +56,35 @@ export interface CmsGalleryPhoto extends CmsImage {
   altText?: string;
 }
 
+// Optional labeled section/chapter inside an album (e.g. Products, Culinary, Curated Chaos)
+export interface CmsGallerySection {
+  _key: string;
+  sectionTitle?: string;
+  sectionDescription?: string;
+  sectionLayoutType?: SectionLayoutType;
+  layoutPreset?: GalleryLayoutPreset;
+  columns?: GalleryColumns;
+  heroColumns?: 2 | 3 | 4 | 5 | 6;
+  photos: CmsGalleryPhoto[];
+}
+
 // A full Photo Album or Photo Story document
 export interface CmsGallery {
   _id: string;
   _type: "album" | "photoStory";
   title: string;
   years?: string;
+  includeInSlideshow?: boolean;
   coverImage?: CmsImage;
-  photosPerRow?: 1 | 2 | 3;
+  galleryMode?: GalleryMode;
+  layoutPreset?: GalleryLayoutPreset;
+  photosPerRow?: GalleryColumns;
+  heroGridColumns?: 2 | 3 | 4 | 5 | 6;
+  textPlacement?: GalleryTextPlacement;
   mainDescription?: PortableTextBlock[];
   secondaryNote?: string;
   photos: CmsGalleryPhoto[];
+  sections?: CmsGallerySection[];
 }
 
 // A single photo flattened for the random Slideshow page
@@ -102,20 +136,19 @@ export interface CmsClientLogo {
 // Global settings for Home, About, Contact, Social Links, Browser Tab, and Grids
 export interface CmsSiteSettings {
   homeWallpaper?: CmsImage;
-  mobileWallpaper?: CmsImage;
   instagramUrl?: string;
   vimeoUrl?: string;
   linkedinUrl?: string;
-  aboutHeading?: string;
   profilePhoto?: CmsImage;
   aboutBio?: PortableTextBlock[];
   clientLogos?: CmsClientLogo[];
-  contactHeading?: string;
   contactIntroText?: string;
   contactEmail?: string;
-  albumsPerRow?: 1 | 2 | 3;
-  storiesPerRow?: 1 | 2 | 3;
+  photoStoriesIntro?: string;
   videosPerRow?: 3 | 4 | 5;
+  videosPerRowLaptop?: 2 | 3 | 4 | 5;
+  videosPerRowDesktop?: 2 | 3 | 4 | 5 | 6;
+  videosPerRowUltrawide?: 3 | 4 | 5 | 6;
   shareDescription?: string;
   sharePreviewImage?: CmsImage;
 }

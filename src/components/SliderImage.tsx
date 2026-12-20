@@ -1,14 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import ProtectedCanvasImage from "./ProtectedCanvasImage";
 
 export interface SlideImageItem {
   id: string;
   src: string;
+  // Lightweight thumbnail URL used by PhotoFilmstrip
+  thumbSrc?: string;
   alt?: string;
-  // Optional short note set by Gaga in Sanity
-  cornerNote?: string;
+  // Optional album name & route used on Slideshow ("See album →")
+  albumTitle?: string;
+  albumPath?: string;
   // Optional tiny blur preview from Sanity
   blurPreviewUrl?: string;
+  // True width/height ratio from Sanity so the exact photo frame is reserved before download finishes
+  aspectRatio?: number;
 }
 
 interface SliderImageProps {
@@ -16,6 +22,14 @@ interface SliderImageProps {
   startIndex?: number;
   // "top" aligns the photo's top edge with GAGALENS / tablet nav; "center" centers it in fullscreen lightbox
   align?: "top" | "center";
+  // Optional CSS custom property override for --slide-max-h
+  stageMaxHeightClass?: string;
+  // Optional slot rendered above the photo (aligned to the exact photo width in top-aligned Slideshow mode)
+  abovePhotoSlot?: ReactNode;
+  // Optional element rendered directly underneath the photo (aligned to the exact photo width)
+  belowPhotoSlot?: ReactNode;
+  // Optional overlay rendered inside the photo box (e.g. Slideshow corner pill)
+  photoOverlaySlot?: ReactNode;
   // Called cleanly from user events (never inside setState) when the active slide changes
   onSlideChange?: (nextIndex: number, activeSlide: SlideImageItem) => void;
   // Optional Escape key handler (e.g. close fullscreen viewer back to album)
@@ -27,18 +41,20 @@ export default function SliderImage({
   images,
   startIndex = 0,
   align = "center",
+  stageMaxHeightClass,
+  abovePhotoSlot,
+  belowPhotoSlot,
+  photoOverlaySlot,
   onSlideChange,
   onEscape,
   className = "",
 }: SliderImageProps) {
-  const imageRef = useRef<HTMLImageElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const [currentIndex, setCurrentIndex] = useState(() => {
     if (images.length === 0) return 0;
     return Math.min(Math.max(startIndex, 0), images.length - 1);
   });
-  const [isLoaded, setIsLoaded] = useState(false);
 
   // Sync currentIndex if parent changes startIndex (e.g. browser back/forward)
   useEffect(() => {
@@ -49,16 +65,6 @@ export default function SliderImage({
   }, [startIndex, images.length]);
 
   const activePhoto = images[currentIndex] || images[0];
-
-  // If the preloaded or cached image is already ready, show it immediately with zero blur flash
-  useEffect(() => {
-    const img = imageRef.current;
-    if (img && img.complete && img.naturalWidth > 0) {
-      setIsLoaded(true);
-    } else {
-      setIsLoaded(false);
-    }
-  }, [activePhoto?.src]);
 
   // Preload the next 2 photos and previous 1 photo in the background so arrow clicks feel instant
   useEffect(() => {
@@ -138,68 +144,163 @@ export default function SliderImage({
   }
 
   const isTopAligned = align === "top";
-  const stageAlignClass = isTopAligned ? "items-start" : "items-center";
-  // Keep arrows at a steady spot in the stage whether the photo is loading, portrait, or landscape
-  const arrowVerticalClass = isTopAligned
-    ? "top-[36%] -translate-y-1/2"
-    : "top-1/2 -translate-y-1/2";
+  const activeRatio =
+    activePhoto.aspectRatio && activePhoto.aspectRatio > 0
+      ? activePhoto.aspectRatio
+      : 1.5;
 
   return (
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className={`relative flex h-full min-h-[280px] w-full flex-1 select-none justify-center ${stageAlignClass} ${className}`}
+      className={`relative flex w-full select-none ${
+        isTopAligned
+          ? `h-full min-h-[240px] flex-1 items-start justify-center ${
+              stageMaxHeightClass ||
+              "[--slide-max-h:calc(var(--vh-full)*0.68)] lg:[--slide-max-h:calc(var(--vh-full)-92px)] xl2:[--slide-max-h:calc(var(--vh-full)-108px)] xl25:[--slide-max-h:calc(var(--vh-full)-152px)] xxl:[--slide-max-h:calc(var(--vh-full)-188px)]"
+            }`
+          : `items-center justify-center ${
+              stageMaxHeightClass ||
+              "[--slide-max-h:calc(var(--vh-full)-120px)] sm:[--slide-max-h:calc(var(--vh-full)-108px)] lg:[--slide-max-h:calc(var(--vh-full)-116px)]"
+            }`
+      } ${className}`}
     >
-      {/* Left navigation arrow */}
-      {images.length > 1 && (
-        <button
-          type="button"
-          onClick={showPreviousImage}
-          aria-label="Previous photo"
-          className={`absolute left-1 z-20 flex h-11 w-11 items-center justify-center rounded-full border-0 bg-white/85 text-gray-500 transition-colors hover:bg-white hover:text-gray-900 focus:outline-none sm:left-2 sm:h-12 sm:w-12 ${arrowVerticalClass}`}
+      {isTopAligned ? (
+        /* Slideshow stage: centered wrapper locked to the exact photo width so title, See album, and arrows always align flush with the photo edges */
+        <div
+          style={{
+            width: `min(100%, calc(var(--slide-max-h) * ${activeRatio}))`,
+          }}
+          className="mx-auto flex max-w-full flex-col"
         >
-          <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
-      )}
+          {abovePhotoSlot}
 
-      {/* Photo stage with clean horizontal breathing room for the arrows */}
-      <div
-        className={`relative flex h-full w-full justify-center px-12 sm:px-16 ${stageAlignClass}`}
-      >
-        {activePhoto.blurPreviewUrl && !isLoaded && (
-          <img
-            src={activePhoto.blurPreviewUrl}
-            alt=""
-            aria-hidden="true"
-            className="pointer-events-none max-h-full max-w-full object-contain opacity-60 blur-md"
-          />
-        )}
+          <div
+            data-protected-photo="true"
+            onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
+            className="group relative max-h-[var(--slide-max-h)] w-full select-none overflow-hidden bg-gray-50/75"
+          >
+            {/* Universal padding-bottom ratio sizer works on every browser & Smart TV */}
+            <div
+              aria-hidden="true"
+              style={{ paddingBottom: `${(100 / activeRatio).toFixed(4)}%` }}
+            />
 
-        <img
-          ref={imageRef}
-          src={activePhoto.src}
-          alt={activePhoto.alt || "Portfolio photo"}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-          onLoad={() => setIsLoaded(true)}
-          onError={() => setIsLoaded(true)}
-          className={`max-h-full max-w-full object-contain transition-opacity duration-200 ${
-            isLoaded ? "opacity-100" : "absolute opacity-0"
-          }`}
-        />
-      </div>
+            <ProtectedCanvasImage
+              key={activePhoto.src}
+              src={activePhoto.src}
+              blurPreviewUrl={activePhoto.blurPreviewUrl}
+              alt={activePhoto.alt || "Portfolio photo"}
+              eager
+              fit="contain"
+              className="absolute inset-0 z-10 block h-full w-full"
+            />
 
-      {/* Right navigation arrow */}
-      {images.length > 1 && (
-        <button
-          type="button"
-          onClick={showNextImage}
-          aria-label="Next photo"
-          className={`absolute right-1 z-20 flex h-11 w-11 items-center justify-center rounded-full border-0 bg-white/85 text-gray-500 transition-colors hover:bg-white hover:text-gray-900 focus:outline-none sm:right-2 sm:h-12 sm:w-12 ${arrowVerticalClass}`}
-        >
-          <ArrowRight className="h-5 w-5 sm:h-6 sm:w-6" />
-        </button>
+            {images.length > 1 && (
+              <>
+                {/* Left 1/5 clickable zone — always neatly inside the photo frame */}
+                <button
+                  type="button"
+                  onClick={showPreviousImage}
+                  aria-label="Previous photo"
+                  className="group/nav absolute inset-y-0 left-0 z-20 flex w-1/5 cursor-pointer items-center justify-start border-0 bg-transparent pl-2.5 focus:outline-none sm:pl-3 xl25:pl-4"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/35 text-black backdrop-blur-[2px] transition-all duration-200 group-hover/nav:bg-white/75 group-focus-visible/nav:opacity-100 sm:h-10 sm:w-10 lg:opacity-0 lg:group-hover:opacity-100 xl25:h-11 xl25:w-11">
+                    <ArrowLeft
+                      className="h-5 w-5 sm:h-[22px] sm:w-[22px] xl25:h-6 xl25:w-6"
+                      strokeWidth={1.75}
+                    />
+                  </span>
+                </button>
+
+                {/* Right 1/5 clickable zone — always neatly inside the photo frame */}
+                <button
+                  type="button"
+                  onClick={showNextImage}
+                  aria-label="Next photo"
+                  className="group/nav absolute inset-y-0 right-0 z-20 flex w-1/5 cursor-pointer items-center justify-end border-0 bg-transparent pr-2.5 focus:outline-none sm:pr-3 xl25:pr-4"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/35 text-black backdrop-blur-[2px] transition-all duration-200 group-hover/nav:bg-white/75 group-focus-visible/nav:opacity-100 sm:h-10 sm:w-10 lg:opacity-0 lg:group-hover:opacity-100 xl25:h-11 xl25:w-11">
+                    <ArrowRight
+                      className="h-5 w-5 sm:h-[22px] sm:w-[22px] xl25:h-6 xl25:w-6"
+                      strokeWidth={1.75}
+                    />
+                  </span>
+                </button>
+              </>
+            )}
+
+            {photoOverlaySlot}
+          </div>
+
+          {belowPhotoSlot}
+        </div>
+      ) : (
+        /* Fullscreen lightbox stage: centered on every screen with arrows neatly inside the photo frame */
+        <div className="flex w-full max-w-full flex-col items-center">
+          <div
+            data-protected-photo="true"
+            onContextMenu={(event) => event.preventDefault()}
+            onDragStart={(event) => event.preventDefault()}
+            style={{
+              width: `min(100%, calc(var(--slide-max-h) * ${activeRatio}))`,
+            }}
+            className="group relative max-h-[var(--slide-max-h)] max-w-full select-none overflow-hidden bg-gray-50/60"
+          >
+            {/* Universal padding-bottom ratio sizer guarantees exact height cap even on older TV browsers */}
+            <div
+              aria-hidden="true"
+              style={{ paddingBottom: `${(100 / activeRatio).toFixed(4)}%` }}
+            />
+
+            <ProtectedCanvasImage
+              key={activePhoto.src}
+              src={activePhoto.src}
+              blurPreviewUrl={activePhoto.blurPreviewUrl}
+              alt={activePhoto.alt || "Portfolio photo"}
+              eager
+              fit="contain"
+              className="absolute inset-0 z-10 block h-full w-full"
+            />
+
+            {images.length > 1 && (
+              <>
+                {/* Left 1/5 clickable zone — always neatly inside the photo frame */}
+                <button
+                  type="button"
+                  onClick={showPreviousImage}
+                  aria-label="Previous photo"
+                  className="group/nav absolute inset-y-0 left-0 z-20 flex w-1/5 cursor-pointer items-center justify-start border-0 bg-transparent pl-2.5 focus:outline-none sm:pl-3 xl25:pl-4"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/35 text-black backdrop-blur-[2px] transition-all duration-200 group-hover/nav:bg-white/75 group-focus-visible/nav:opacity-100 sm:h-10 sm:w-10 lg:opacity-0 lg:group-hover:opacity-100 xl25:h-11 xl25:w-11">
+                    <ArrowLeft
+                      className="h-5 w-5 sm:h-[22px] sm:w-[22px] xl25:h-6 xl25:w-6"
+                      strokeWidth={1.75}
+                    />
+                  </span>
+                </button>
+
+                {/* Right 1/5 clickable zone — always neatly inside the photo frame */}
+                <button
+                  type="button"
+                  onClick={showNextImage}
+                  aria-label="Next photo"
+                  className="group/nav absolute inset-y-0 right-0 z-20 flex w-1/5 cursor-pointer items-center justify-end border-0 bg-transparent pr-2.5 focus:outline-none sm:pr-3 xl25:pr-4"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/35 text-black backdrop-blur-[2px] transition-all duration-200 group-hover/nav:bg-white/75 group-focus-visible/nav:opacity-100 sm:h-10 sm:w-10 lg:opacity-0 lg:group-hover:opacity-100 xl25:h-11 xl25:w-11">
+                    <ArrowRight
+                      className="h-5 w-5 sm:h-[22px] sm:w-[22px] xl25:h-6 xl25:w-6"
+                      strokeWidth={1.75}
+                    />
+                  </span>
+                </button>
+              </>
+            )}
+          </div>
+
+          {belowPhotoSlot}
+        </div>
       )}
     </div>
   );
