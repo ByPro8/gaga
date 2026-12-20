@@ -13,6 +13,17 @@
   ],
   "rewrites": [
     {
+      "source": "/((?!api/|assets/|fonts/|.*\\.[a-zA-Z0-9]+$).*)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|whatsapp|facebookexternalhit|Facebot|Meta-ExternalAgent|Twitterbot|LinkedInBot|Slackbot|Discordbot|TelegramBot|Applebot|Pinterest|SkypeUriPreview|Embedly|vkShare).*"
+        }
+      ],
+      "destination": "/api/meta?path=/$1"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

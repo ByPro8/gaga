@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import BackToHome from "./BackToHome";
 import { MAIN_CONTENT_PADDING } from "../context/spacingClasses";
 
 interface ContentContainerProps {
@@ -14,10 +13,7 @@ interface ContentContainerProps {
   showTitleOnDesktop?: boolean;
   // Center the title & optional meta cleanly (used inside Albums & Photo Stories)
   centerTitle?: boolean;
-  // Optional back-button destination & accessible label
-  backTo?: string;
-  backLabel?: string;
-  // Hide the back arrow completely
+  // Kept for backward compatibility with existing callers
   hideBackButton?: boolean;
   // Optional header block shown above the main content
   headerContent?: ReactNode;
@@ -33,9 +29,6 @@ export default function ContentContainer({
   showTitleOnTablet = false,
   showTitleOnDesktop = false,
   centerTitle = false,
-  backTo = "/",
-  backLabel = "Back to home",
-  hideBackButton = false,
   headerContent,
   hideHeaderOnDesktop = false,
 }: ContentContainerProps) {
@@ -55,11 +48,6 @@ export default function ContentContainer({
             centerTitle ? "justify-center text-center" : ""
           } ${titleVisibilityClass}`}
         >
-          {!hideBackButton && !centerTitle && (
-            <span className="lg:hidden">
-              <BackToHome to={backTo} label={backLabel} />
-            </span>
-          )}
           <span>{title}</span>
           {titleMeta && (
             <span className="text-sm font-normal text-gray-400 sm:text-base xl2:text-[18px] xl25:text-[21px] xxl:text-[26px]">

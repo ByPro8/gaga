@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { buildOptimizedImageUrl, fetchSiteSettings } from "../lib/sanity";
+import { fetchSiteSettings } from "../lib/sanity";
 import type { CmsSiteSettings } from "../types/cms";
 
 interface SiteSettingsContextValue {
@@ -62,26 +62,15 @@ export function SiteSettingsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Keep meta description & OpenGraph preview image synced with Sanity SEO fields
+  // Keep meta description synced live with Sanity's Website Description field
+  // (Preview image always stays the clean white-background GAGALENS logo in public/og-preview.png)
   useEffect(() => {
     if (settings?.shareDescription) {
       upsertMetaTag("name", "description", settings.shareDescription);
       upsertMetaTag("property", "og:description", settings.shareDescription);
       upsertMetaTag("name", "twitter:description", settings.shareDescription);
     }
-
-    if (settings?.sharePreviewImage) {
-      const previewUrl = buildOptimizedImageUrl(settings.sharePreviewImage, {
-        width: 1200,
-        height: 630,
-        quality: 85,
-      });
-      if (previewUrl) {
-        upsertMetaTag("property", "og:image", previewUrl);
-        upsertMetaTag("name", "twitter:image", previewUrl);
-      }
-    }
-  }, [settings]);
+  }, [settings?.shareDescription]);
 
   return (
     <SiteSettingsContext.Provider value={{ settings, isLoading }}>

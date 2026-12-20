@@ -76,12 +76,7 @@ export default function VideoPage() {
     return (
       <PageContainer>
         <Menu />
-        <ContentContainer
-          title="Videography"
-          showTitleOnDesktop={true}
-          backTo="/videography"
-          backLabel="Back to Videography"
-        >
+        <ContentContainer title="Videography" showTitleOnDesktop={true}>
           <p className="text-gray-400">Loading...</p>
         </ContentContainer>
       </PageContainer>
@@ -92,12 +87,7 @@ export default function VideoPage() {
     return (
       <PageContainer>
         <Menu />
-        <ContentContainer
-          title="Video not found"
-          showTitleOnDesktop={true}
-          backTo="/videography"
-          backLabel="Back to Videography"
-        >
+        <ContentContainer title="Video not found" showTitleOnDesktop={true}>
           <p className="text-gray-500">Video not found.</p>
         </ContentContainer>
       </PageContainer>
@@ -109,12 +99,7 @@ export default function VideoPage() {
   return (
     <PageContainer>
       <Menu />
-      <ContentContainer
-        title={video.title}
-        showTitleOnDesktop={true}
-        backTo="/videography"
-        backLabel="Back to Videography"
-      >
+      <ContentContainer title={video.title} showTitleOnDesktop={true}>
         <div className="max-w-[1040px] xl2:max-w-[1260px] xl25:max-w-[1540px] xxl:max-w-[1960px]">
           <div
             className="relative mx-auto w-full bg-gray-50"

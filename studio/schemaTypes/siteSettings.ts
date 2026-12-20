@@ -217,12 +217,8 @@ export const siteSettings = defineType({
       type: 'text',
       rows: 3,
       group: 'layouts',
-    }),
-    defineField({
-      name: 'sharePreviewImage',
-      title: 'Link Preview Image (WhatsApp / Facebook / Instagram)',
-      type: 'image',
-      group: 'layouts',
+      description:
+        'Shown under the GAGALENS logo when sharing your website link in WhatsApp, Messenger, LinkedIn, or Google.',
     }),
   ],
   preview: {
