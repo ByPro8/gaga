@@ -12,6 +12,19 @@ interface ProtectedCanvasImageProps {
   onReady?: () => void;
 }
 
+// Track URLs already decoded in this browser session so return visits to an album
+// paint immediately with zero 500ms fade-in delay, while first-time views still glide in.
+const MAX_TRACKED_URLS = 600;
+const loadedImageUrls = new Set<string>();
+
+function rememberLoadedUrl(url: string) {
+  if (loadedImageUrls.size >= MAX_TRACKED_URLS) {
+    const oldest = loadedImageUrls.values().next().value;
+    if (oldest) loadedImageUrls.delete(oldest);
+  }
+  loadedImageUrls.add(url);
+}
+
 // One shared IntersectionObserver for the whole app (instead of 1 observer per photo)
 // so 50+ photo albums stay ultra-lightweight and fast on phones.
 const observerCallbacks = new Map<Element, () => void>();
@@ -71,16 +84,20 @@ export default function ProtectedCanvasImage({
   const blurCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
-  const [shouldLoad, setShouldLoad] = useState(eager);
+  const isPreviouslyLoaded = Boolean(src && loadedImageUrls.has(src));
+  const [shouldLoad, setShouldLoad] = useState(eager || isPreviouslyLoaded);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [skipTransition, setSkipTransition] = useState(isPreviouslyLoaded);
   const [hasBlurDrawn, setHasBlurDrawn] = useState(false);
 
   // Sync eager prop changes or reset load state when src changes
   useEffect(() => {
-    if (eager) {
+    const alreadySeen = Boolean(src && loadedImageUrls.has(src));
+    if (eager || alreadySeen) {
       setShouldLoad(true);
     }
     setIsLoaded(false);
+    setSkipTransition(alreadySeen);
     setHasBlurDrawn(false);
   }, [eager, src]);
 
@@ -144,7 +161,7 @@ export default function ProtectedCanvasImage({
     const loader = new Image();
     loader.decoding = "async";
 
-    const drawFull = () => {
+    const drawFull = (wasInstant: boolean) => {
       if (isCancelled || loader.naturalWidth <= 0) return;
       loader.onload = null;
       const ctx = canvas.getContext("2d");
@@ -152,6 +169,14 @@ export default function ProtectedCanvasImage({
       canvas.width = loader.naturalWidth;
       canvas.height = loader.naturalHeight;
       ctx.drawImage(loader, 0, 0, loader.naturalWidth, loader.naturalHeight);
+      rememberLoadedUrl(src);
+
+      if (wasInstant) {
+        setSkipTransition(true);
+        setIsLoaded(true);
+        onReadyRef.current?.();
+        return;
+      }
 
       // Reveal on the next animation frame so the subtle transition always glides smoothly
       frameId = window.requestAnimationFrame(() => {
@@ -162,7 +187,8 @@ export default function ProtectedCanvasImage({
       });
     };
 
-    loader.onload = drawFull;
+    const wasAlreadyCached = loadedImageUrls.has(src);
+    loader.onload = () => drawFull(wasAlreadyCached);
     loader.onerror = () => {
       if (!isCancelled) {
         setIsLoaded(true);
@@ -172,7 +198,7 @@ export default function ProtectedCanvasImage({
     loader.src = src;
 
     if (loader.complete && loader.naturalWidth > 0) {
-      drawFull();
+      drawFull(wasAlreadyCached);
     }
 
     return () => {
@@ -200,13 +226,20 @@ export default function ProtectedCanvasImage({
   }, []);
 
   const objectFitClass = fit === "contain" ? "object-contain" : "object-cover";
-  const revealClass = smoothReveal
-    ? isLoaded
+  const revealClass =
+    skipTransition && isLoaded
       ? "opacity-100 scale-100"
-      : "opacity-0 scale-[1.008] will-change-[opacity,transform]"
-    : isLoaded
-      ? "opacity-100"
-      : "opacity-0";
+      : smoothReveal
+        ? isLoaded
+          ? "opacity-100 scale-100"
+          : "opacity-0 scale-[1.008] will-change-[opacity,transform]"
+        : isLoaded
+          ? "opacity-100"
+          : "opacity-0";
+
+  const transitionClass = skipTransition
+    ? "transition-none"
+    : "transition-[opacity,transform] duration-500 ease-out";
 
   return (
     <>
@@ -214,16 +247,20 @@ export default function ProtectedCanvasImage({
         <canvas
           ref={blurCanvasRef}
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-0 h-full w-full scale-105 select-none object-cover blur-xl transition-opacity duration-500 ease-out ${
-            hasBlurDrawn && !isLoaded ? "opacity-90" : "opacity-0"
-          }`}
+          className={`pointer-events-none absolute inset-0 z-0 h-full w-full scale-105 select-none object-cover blur-xl ${
+            skipTransition
+              ? "transition-none"
+              : "transition-opacity duration-500 ease-out"
+          } ${hasBlurDrawn && !isLoaded ? "opacity-90" : "opacity-0"}`}
         />
       ) : (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-0 z-0 bg-gray-100 transition-opacity duration-500 ease-out ${
-            isLoaded ? "opacity-0" : "animate-pulse opacity-100"
-          }`}
+          className={`pointer-events-none absolute inset-0 z-0 bg-gray-100 ${
+            skipTransition
+              ? "transition-none"
+              : "transition-opacity duration-500 ease-out"
+          } ${isLoaded ? "opacity-0" : "animate-pulse opacity-100"}`}
         />
       )}
 
@@ -235,7 +272,7 @@ export default function ProtectedCanvasImage({
         draggable={false}
         onContextMenu={(event) => event.preventDefault()}
         onDragStart={(event) => event.preventDefault()}
-        className={`pointer-events-none select-none transition-[opacity,transform] duration-500 ease-out ${objectFitClass} ${revealClass} ${className}`}
+        className={`pointer-events-none select-none ${transitionClass} ${objectFitClass} ${revealClass} ${className}`}
       />
     </>
   );

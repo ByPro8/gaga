@@ -29,20 +29,11 @@ module.exports = {
         xl25: "2560px",
         xxl: "3840px",
       },
-      textShadow: {
-        sm: "1px 1px 1px rgba(121, 121, 121, 0.5)",
-        smgaga1: "-3px -0.5px 2px rgb(236, 217, 164) ",
-        DEFAULT: "2px 2px 4px rgba(0, 0, 0, 0.7)",
-        lg: "3px 3px 6px rgba(0, 0, 0, 0.9)",
-      },
       boxShadow: {
         custom: "20px 20px 20px rgba(0, 0, 0, 0.5)",
         gaga1: "10px 10px 15px #FFE292",
       },
     },
   },
-  plugins: [
-    require("tailwind-scrollbar-hide"),
-    require("tailwindcss-textshadow"), // Add this plugin
-  ],
+  plugins: [require("tailwind-scrollbar-hide")],
 };

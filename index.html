@@ -44,8 +44,13 @@
       content="https://gaga-snowy.vercel.app/og-preview.png"
     />
 
-    <!-- Speed: connect early to Sanity CDN and preload primary Futura font -->
+    <!-- Speed: connect early to Sanity CDN + data API and preload primary Futura font -->
     <link rel="preconnect" href="https://cdn.sanity.io" crossorigin />
+    <link
+      rel="preconnect"
+      href="https://vhc079ss.apicdn.sanity.io"
+      crossorigin
+    />
     <link
       rel="preload"
       href="/fonts/FuturaCyrillicBook.woff2"

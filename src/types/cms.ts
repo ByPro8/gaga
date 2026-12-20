@@ -149,5 +149,4 @@ export interface CmsSiteSettings {
   videosPerRowDesktop?: 2 | 3 | 4 | 5 | 6;
   videosPerRowUltrawide?: 3 | 4 | 5 | 6;
   shareDescription?: string;
-  sharePreviewImage?: CmsImage;
 }

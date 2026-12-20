@@ -1,5 +1,6 @@
 import {orderRankField, orderRankOrdering} from '@sanity/orderable-document-list'
 import {defineField, defineType} from 'sanity'
+import {ShowOnSiteToggle} from '../components/GalleryModeManager'
 import {VimeoUrlInput} from '../components/VimeoUrlInput'
 
 // Videos shown on the Videography page (hosted on Vimeo, managed here)
@@ -17,6 +18,17 @@ export const video = defineType({
   fields: [
     // Hidden field managed automatically when Gaga drags videos up/down in the list
     orderRankField({type: 'video', newItemPosition: 'before'}),
+    defineField({
+      name: 'showOnSite',
+      title: 'Show on Website',
+      type: 'boolean',
+      description:
+        'Turn off to hide this video from the live Videography page while keeping its link and details saved.',
+      initialValue: true,
+      components: {
+        input: ShowOnSiteToggle,
+      },
+    }),
     defineField({
       name: 'vimeoUrl',
       title: 'Paste Vimeo Link',
@@ -85,12 +97,17 @@ export const video = defineType({
     select: {
       title: 'title',
       vimeoId: 'vimeoId',
+      showOnSite: 'showOnSite',
       media: 'customCoverImage',
     },
-    prepare({title, vimeoId, media}) {
+    prepare({title, vimeoId, showOnSite, media}) {
+      const parts = [
+        showOnSite === false ? 'Hidden' : null,
+        vimeoId ? `Vimeo ${vimeoId}` : null,
+      ].filter(Boolean)
       return {
         title: title || 'Untitled Video',
-        subtitle: vimeoId ? `Vimeo ${vimeoId}` : '',
+        subtitle: parts.join(' · '),
         media,
       }
     },

@@ -268,9 +268,9 @@ export async function fetchSlideshowPhotos(): Promise<CmsSlideshowPhoto[]> {
   return slideshowPhotos;
 }
 
-// 4. Fetch all Videos in Gaga's drag-and-drop order
+// 4. Fetch all visible Videos in Gaga's drag-and-drop order
 export function fetchVideos(): Promise<CmsVideo[]> {
-  const query = `*[_type == "video"] | order(orderRank asc) {
+  const query = `*[_type == "video" && showOnSite != false] | order(orderRank asc) {
     _id,
     title,
     vimeoId,

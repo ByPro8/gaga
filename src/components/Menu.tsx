@@ -7,9 +7,39 @@ import {
   DESKTOP_SIDEBAR_WIDTH,
   DESKTOP_TOP_PADDING,
 } from "../context/spacingClasses";
+import {
+  fetchGalleries,
+  fetchProjects,
+  fetchSlideshowPhotos,
+  fetchVideos,
+} from "../lib/sanity";
 
 interface MenuProps {
   isHome?: boolean;
+}
+
+// Warm up Sanity's in-memory query cache the moment a visitor hovers/touches a nav link
+// (~200-400ms before the click lands) so pages open immediately with zero Loading flash.
+function prefetchRouteData(path: string) {
+  switch (path) {
+    case "/photography":
+      void fetchGalleries("album").catch(() => undefined);
+      break;
+    case "/photo-stories":
+      void fetchGalleries("photoStory").catch(() => undefined);
+      break;
+    case "/videography":
+      void fetchVideos().catch(() => undefined);
+      break;
+    case "/projects":
+      void fetchProjects().catch(() => undefined);
+      break;
+    case "/slideshow":
+      void fetchSlideshowPhotos().catch(() => undefined);
+      break;
+    default:
+      break;
+  }
 }
 
 // Single source of truth for all site navigation links
@@ -71,6 +101,9 @@ export default function Menu({ isHome = false }: MenuProps) {
           <li key={item.to}>
             <Link
               to={item.to}
+              onMouseEnter={() => prefetchRouteData(item.to)}
+              onFocus={() => prefetchRouteData(item.to)}
+              onTouchStart={() => prefetchRouteData(item.to)}
               aria-current={isActive ? "page" : undefined}
               className={`relative block whitespace-nowrap py-1.5 text-[15px] transition-colors duration-200 md:text-[17px] ${
                 isActive
@@ -110,6 +143,9 @@ export default function Menu({ isHome = false }: MenuProps) {
                 <li key={item.to}>
                   <Link
                     to={item.to}
+                    onMouseEnter={() => prefetchRouteData(item.to)}
+                    onFocus={() => prefetchRouteData(item.to)}
+                    onTouchStart={() => prefetchRouteData(item.to)}
                     className="block py-2 text-[20px] font-normal text-gray-700 transition-colors duration-200 hover:text-black"
                   >
                     {item.label}
@@ -200,6 +236,9 @@ export default function Menu({ isHome = false }: MenuProps) {
                       <li key={item.to}>
                         <Link
                           to={item.to}
+                          onMouseEnter={() => prefetchRouteData(item.to)}
+                          onFocus={() => prefetchRouteData(item.to)}
+                          onTouchStart={() => prefetchRouteData(item.to)}
                           aria-current={isActive ? "page" : undefined}
                           className={`relative inline-block py-2 text-[21px] tracking-wide transition-colors duration-200 ${
                             isActive
@@ -269,6 +308,9 @@ export default function Menu({ isHome = false }: MenuProps) {
                 <li key={item.to}>
                   <Link
                     to={item.to}
+                    onMouseEnter={() => prefetchRouteData(item.to)}
+                    onFocus={() => prefetchRouteData(item.to)}
+                    onTouchStart={() => prefetchRouteData(item.to)}
                     aria-current={isActive ? "page" : undefined}
                     className={`inline-flex items-center justify-end gap-2.5 py-2 text-[19px] transition-colors duration-200 focus:outline-none focus-visible:underline xl2:text-[21px] xl25:text-[24px] ${
                       isActive
