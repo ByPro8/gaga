@@ -5,11 +5,16 @@ import {
   getBlurPreviewUrl,
   getImageAspectRatio,
 } from "../lib/sanity";
-import { MAIN_CONTENT_PADDING } from "../context/spacingClasses";
+import {
+  MAIN_CONTENT_PADDING,
+  MAIN_CONTENT_PADDING_COLLAPSED,
+} from "../context/spacingClasses";
+import { useSidebar } from "../context/useSidebar";
 import ProtectedCanvasImage from "./ProtectedCanvasImage";
 
 export default function MainImage() {
   const { settings } = useSiteSettings();
+  const { isSidebarCollapsed } = useSidebar();
 
   // Only watch the 2560px threshold so ultrawide monitors get a sharper Sanity image
   const [isUltraWide, setIsUltraWide] = useState(
@@ -39,7 +44,11 @@ export default function MainImage() {
   return (
     /* Top-aligned: sticks neatly below the nav on tablet, and flush with GAGALENS on desktop & 2560px+ */
     <main
-      className={`hidden min-w-0 flex-1 select-none items-start justify-center pb-8 [--home-max-h:calc(var(--vh-full)*0.74)] sm:flex lg:h-[var(--vh-full)] lg:justify-start lg:pb-10 lg:[--home-max-h:calc(var(--vh-full)-108px)] xl2:[--home-max-h:calc(var(--vh-full)-130px)] xl25:[--home-max-h:calc(var(--vh-full)-180px)] ${MAIN_CONTENT_PADDING}`}
+      className={`hidden min-w-0 flex-1 select-none items-start justify-center pb-8 transition-[padding] duration-150 ease-out [--home-max-h:calc(var(--vh-full)*0.74)] sm:flex lg:h-[var(--vh-full)] ${
+        isSidebarCollapsed ? "lg:justify-center" : "lg:justify-start"
+      } lg:pb-10 lg:[--home-max-h:calc(var(--vh-full)-108px)] xl2:[--home-max-h:calc(var(--vh-full)-130px)] xl25:[--home-max-h:calc(var(--vh-full)-180px)] ${
+        isSidebarCollapsed ? MAIN_CONTENT_PADDING_COLLAPSED : MAIN_CONTENT_PADDING
+      }`}
     >
       {imageSrc && (
         <div

@@ -29,7 +29,7 @@ export const EXTRA_DESIGN_OPTIONS: Array<{
   { id: "soft-bento", label: "9. Soft Yellow Bento" },
   { id: "live-search", label: "10. Live Search + Chips" },
   { id: "split-showcase", label: "11. Split Client Sidebar" },
-  { id: "a24-focus", label: "12. Quiet Hover-Focus" },
+  { id: "a24-focus", label: "12. Quiet Editorial List" },
   { id: "static-cards-corner-logos", label: "13. Flat Grid + Corner Logos" },
   { id: "plain-paper", label: "14. Pure Paper List" },
   { id: "plain-ledger", label: "15. Simple Year Ledger" },
@@ -856,18 +856,17 @@ export default function ProjectsDesignLabExtra({
   }
 
   // =========================================================================
-  // LOOK 12: QUIET HOVER-FOCUS LIST + INLINE CLIENT LOGO
-  // Ultra-calm white gallery list: hover one row to softly dim the others
+  // LOOK 12: QUIET EDITORIAL LIST + INLINE CLIENT LOGO (ZERO HOVER EFFECT)
   // =========================================================================
   return (
     <div className="max-w-[780px] xl2:max-w-[960px] xl25:max-w-[1160px]">
-      <div className="group/list divide-y divide-gray-100 border-t border-gray-200/80">
+      <div className="divide-y divide-gray-100 border-t border-gray-200/80">
         {flatEntries.map((entry) => {
           const matchedLogos = findLogosForCompany(entry.company, clientLogos);
           return (
             <div
               key={`${entry.yearLabel}-${entry._key}`}
-              className="flex flex-col gap-1.5 py-4 transition-all duration-300 group-hover/list:opacity-35 hover:!opacity-100 sm:flex-row sm:items-center sm:justify-between xl2:py-5"
+              className="flex flex-col gap-1.5 py-4 sm:flex-row sm:items-center sm:justify-between xl2:py-5"
             >
               <div className="flex items-baseline gap-4">
                 <span className="w-16 shrink-0 text-xs tracking-wider text-gray-400 xl2:w-20 xl2:text-[14px] xl25:text-[16px]">

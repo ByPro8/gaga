@@ -21,8 +21,10 @@ interface PhotographyProps {
 
 // Clean automatic responsive cover grid for both Photography and Photo Stories:
 // Phone (< 640px): 1 | Tablet & Small Laptop (640–1279px): 2 | Laptop (1280–1899px): 3 | Full HD+ (1900px+): 4
+const GALLERY_OVERVIEW_MAX_W =
+  "max-w-[1920px] xl25:max-w-[2200px] xxl:max-w-[2600px]";
 const GALLERY_OVERVIEW_GRID =
-  "grid-cols-1 sm:grid-cols-2 lg2:grid-cols-3 xl2:grid-cols-4 max-w-[1920px] xl25:max-w-[2200px] xxl:max-w-[2600px]";
+  "grid-cols-1 sm:grid-cols-2 lg2:grid-cols-3 xl2:grid-cols-4";
 
 export default function Photography({
   galleryType = "album",
@@ -74,7 +76,7 @@ export default function Photography({
     <PageContainer>
       <Menu />
 
-      <ContentContainer>
+      <ContentContainer innerMaxWidthClass={GALLERY_OVERVIEW_MAX_W}>
         {isStories ? (
           storiesHeader
         ) : (

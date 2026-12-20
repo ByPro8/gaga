@@ -57,9 +57,7 @@ export default function DesignLabBar() {
   const isAbout = pathname === "/about";
   const isProjects = pathname === "/projects";
 
-  const hasPageControls = isAbout || isProjects;
-
-  if (!hasPageControls) {
+  if (!isAbout && !isProjects) {
     return null;
   }
 

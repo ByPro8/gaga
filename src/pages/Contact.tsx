@@ -9,6 +9,7 @@ import EmailInput from "../components/EmailInput";
 import TextArea from "../components/TextArea";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 import { DESKTOP_PAGE_TITLE } from "../context/spacingClasses";
+import { useSidebar } from "../context/useSidebar";
 
 interface ContactFormValues {
   name: string;
@@ -23,6 +24,7 @@ const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
 
 export default function Contact() {
   const { settings } = useSiteSettings();
+  const { isSidebarCollapsed } = useSidebar();
   const {
     register,
     handleSubmit,
@@ -214,16 +216,30 @@ export default function Contact() {
     <PageContainer>
       <Menu />
       <ContentContainer>
-        {/* Screen-reader heading on mobile/tablet; consistent visible page header at top-left on desktop */}
+        {/* Screen-reader heading on mobile/tablet; consistent visible page header on desktop */}
         <h1 className="sr-only lg:hidden">{heading}</h1>
-        <h1 className={`hidden lg:block ${DESKTOP_PAGE_TITLE}`}>{heading}</h1>
+        <h1
+          className={`hidden lg:block ${DESKTOP_PAGE_TITLE} ${
+            isSidebarCollapsed
+              ? isWideDesktop
+                ? "lg:mx-auto lg:w-full lg:max-w-[640px] xl2:max-w-[740px] xl25:max-w-[880px] xxl:max-w-[1060px]"
+                : "lg:mx-auto lg:w-full lg:max-w-[680px] lg2:max-w-[1080px]"
+              : ""
+          }`}
+        >
+          {heading}
+        </h1>
 
         {/* =================================================================
             MOBILE (< 640px), TABLET (640–1023px) & SMALL LAPTOP (1024–1439px):
             Split Classic
            ================================================================= */}
         {!isWideDesktop ? (
-          <div className="w-full max-w-[680px] sm:mx-auto lg:mx-0 lg2:grid lg2:max-w-[1080px] lg2:grid-cols-[minmax(300px,370px)_minmax(0,1fr)] lg2:items-start lg2:gap-14">
+          <div
+            className={`w-full max-w-[680px] sm:mx-auto lg2:grid lg2:max-w-[1080px] lg2:grid-cols-[minmax(300px,370px)_minmax(0,1fr)] lg2:items-start lg2:gap-14 ${
+              isSidebarCollapsed ? "lg:mx-auto" : "lg:mx-0"
+            }`}
+          >
             <div>
               {mobileEyebrow}
 

@@ -163,8 +163,15 @@ export default function FromAlbumSlides({
           belowPhotoSlot={
             hasMultiplePhotos ? (
               <div className="flex w-full flex-col items-center">
-                {showToggleRiver && (
-                  <div className="mt-2.5 w-full max-w-[920px] px-2 sm:mt-3 sm:px-8">
+                <div
+                  aria-hidden={!showToggleRiver}
+                  className={`grid w-full max-w-[920px] transition-[grid-template-rows,opacity,margin] duration-300 ease-out ${
+                    showToggleRiver
+                      ? "mt-2.5 grid-rows-[1fr] opacity-100 sm:mt-3"
+                      : "pointer-events-none mt-0 grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden px-2 sm:px-8">
                     <PhotoFilmstrip
                       images={slideImages}
                       activeIndex={currentIndex}
@@ -174,7 +181,7 @@ export default function FromAlbumSlides({
                       alwaysCenter
                     />
                   </div>
-                )}
+                </div>
 
                 <div className="mt-2.5 flex items-center justify-center gap-3.5 sm:mt-3">
                   <span className="text-xs tabular-nums text-gray-400 xl2:text-[14px] xl25:text-[16px]">

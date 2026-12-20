@@ -53,7 +53,7 @@ export const PROJECTS_DESIGN_OPTIONS: Array<{
   { value: "soft-bento", label: "9. Soft Yellow Bento" },
   { value: "live-search", label: "10. Live Search + Chips" },
   { value: "split-showcase", label: "11. Split Client Sidebar" },
-  { value: "a24-focus", label: "12. Quiet Hover-Focus" },
+  { value: "a24-focus", label: "12. Quiet Editorial List" },
   { value: "static-cards-corner-logos", label: "13. Flat Grid + Corner Logos" },
   { value: "plain-paper", label: "14. Pure Paper List" },
   { value: "plain-ledger", label: "15. Simple Year Ledger" },

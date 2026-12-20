@@ -11,6 +11,7 @@ import {
   useResponsiveTier,
   type GalleryLayoutBlockSpec,
 } from "../lib/galleryLayout";
+import { useSidebar } from "../context/useSidebar";
 import { fetchGalleries, getAllGalleryPhotos } from "../lib/sanity";
 import type { CmsGallery } from "../types/cms";
 
@@ -26,6 +27,7 @@ export default function Album({
 }: AlbumProps) {
   const { albumId } = useParams<{ albumId: string }>();
   const tier = useResponsiveTier();
+  const { isSidebarCollapsed } = useSidebar();
 
   const [gallery, setGallery] = useState<CmsGallery | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -148,6 +150,27 @@ export default function Album({
       ? gallery.heroGridColumns ?? gallery.photosPerRow ?? 2
       : gallery.photosPerRow ?? 2;
 
+  // Compute one overall gallery column width across all blocks (sectors OR normal/hero)
+  // so when the desktop sidebar is collapsed, Title + Description + ALL photos + Back to Top
+  // center cleanly as one unified razor-straight column!
+  const overallBlocks: GalleryLayoutBlockSpec[] = [
+    ...sectionSpecs,
+    ...(showSinglePhotos
+      ? [
+          {
+            photos: gallery.photos,
+            layoutPreset: galleryLayout,
+            columns: galleryCols,
+            fillLastRow,
+          } satisfies GalleryLayoutBlockSpec,
+        ]
+      : []),
+  ];
+  const unifiedAlbumMaxWidth =
+    overallBlocks.length > 0
+      ? computeUnifiedGalleryMaxWidth(overallBlocks, tier)
+      : undefined;
+
   const descriptionNode = hasDescription ? (
     <GalleryDescription
       mainDescription={gallery.mainDescription}
@@ -178,97 +201,112 @@ export default function Album({
       <Menu />
 
       <ContentContainer hideBackButton={true}>
-        <div className="w-full max-w-[2200px] xxl:max-w-[2600px]">
-          {albumHeader}
+        <div
+          className={`w-full max-w-[2200px] xxl:max-w-[2600px] ${
+            isSidebarCollapsed ? "lg:mx-auto" : ""
+          }`}
+        >
+          <div
+            style={
+              isSidebarCollapsed && unifiedAlbumMaxWidth
+                ? { maxWidth: unifiedAlbumMaxWidth }
+                : undefined
+            }
+            className={`w-full ${isSidebarCollapsed ? "lg:mx-auto" : ""}`}
+          >
+            {albumHeader}
 
-          {totalPhotosCount === 0 ? (
-            <p className="text-center text-gray-400">
-              No photos in this gallery yet.
-            </p>
-          ) : (
-            <div className="space-y-12 lg:space-y-16">
-              {/* 1. Custom Multi-Sector Chapters */}
-              {showSections &&
-                gallery.sections?.map((section, sectionIdx) => {
-                  if (!section.photos || section.photos.length === 0) {
-                    return null;
+            {totalPhotosCount === 0 ? (
+              <p className="text-center text-gray-400">
+                No photos in this gallery yet.
+              </p>
+            ) : (
+              <div className="space-y-12 lg:space-y-16">
+                {/* 1. Custom Multi-Sector Chapters */}
+                {showSections &&
+                  gallery.sections?.map((section, sectionIdx) => {
+                    if (!section.photos || section.photos.length === 0) {
+                      return null;
+                    }
+
+                    const sectionLayout =
+                      section.sectionLayoutType === "hero" ||
+                      (!section.sectionLayoutType &&
+                        section.layoutPreset === "hero-grid")
+                        ? "hero-grid"
+                        : "justified";
+                    const sectionCols =
+                      section.sectionLayoutType === "hero"
+                        ? section.heroColumns ?? section.columns ?? 2
+                        : section.columns ?? 3;
+
+                    const sectionHeader =
+                      section.sectionTitle || section.sectionDescription ? (
+                        <header className="mx-auto mb-5 max-w-[780px] text-center sm:mb-6 xl:max-w-[860px] xl2:max-w-[1060px] xl25:max-w-[1360px]">
+                          {section.sectionTitle && (
+                            <h2 className="text-sm font-normal tracking-wide text-gray-600 sm:text-[15px] xl2:text-[18px] xl25:text-[21px] xxl:text-[25px]">
+                              {section.sectionTitle}
+                            </h2>
+                          )}
+                          {section.sectionDescription && (
+                            <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-gray-400 sm:text-sm xl2:text-[16px] xl25:text-[18px] xxl:text-[22px]">
+                              {section.sectionDescription}
+                            </p>
+                          )}
+                        </header>
+                      ) : null;
+
+                    return (
+                      <section key={section._key}>
+                        <GalleryLayoutRenderer
+                          photos={section.photos}
+                          galleryTitle={gallery.title}
+                          basePath={basePath}
+                          encodedTitle={encodedTitle}
+                          layoutPreset={sectionLayout}
+                          columns={sectionCols}
+                          isFirstSection={sectionIdx === 0}
+                          fillLastRow={fillLastRow}
+                          header={sectionHeader}
+                          useUnifiedMaxWidth={true}
+                          unifiedMaxWidth={unifiedSectionsMaxWidth}
+                        />
+                      </section>
+                    );
+                  })}
+
+                {/* 2. Standard Photos List (Normal 1–6 and 1/2–1/6 hero modes) */}
+                {showSinglePhotos && (
+                  <GalleryLayoutRenderer
+                    photos={gallery.photos}
+                    galleryTitle={gallery.title}
+                    basePath={basePath}
+                    encodedTitle={encodedTitle}
+                    layoutPreset={galleryLayout}
+                    columns={galleryCols}
+                    isFirstSection={!showSections}
+                    fillLastRow={fillLastRow}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Quiet Back to Top link on tall albums */}
+            {totalPhotosCount >= 6 && (
+              <div className="mt-14 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.scrollTo({ top: 0, behavior: "smooth" })
                   }
-
-                  const sectionLayout =
-                    section.sectionLayoutType === "hero" ||
-                    (!section.sectionLayoutType &&
-                      section.layoutPreset === "hero-grid")
-                      ? "hero-grid"
-                      : "justified";
-                  const sectionCols =
-                    section.sectionLayoutType === "hero"
-                      ? section.heroColumns ?? section.columns ?? 2
-                      : section.columns ?? 3;
-
-                  const sectionHeader =
-                    section.sectionTitle || section.sectionDescription ? (
-                      <header className="mx-auto mb-5 max-w-[780px] text-center sm:mb-6 xl:max-w-[860px] xl2:max-w-[1060px] xl25:max-w-[1360px]">
-                        {section.sectionTitle && (
-                          <h2 className="text-sm font-normal tracking-wide text-gray-600 sm:text-[15px] xl2:text-[18px] xl25:text-[21px] xxl:text-[25px]">
-                            {section.sectionTitle}
-                          </h2>
-                        )}
-                        {section.sectionDescription && (
-                          <p className="mt-1 whitespace-pre-line text-xs leading-relaxed text-gray-400 sm:text-sm xl2:text-[16px] xl25:text-[18px] xxl:text-[22px]">
-                            {section.sectionDescription}
-                          </p>
-                        )}
-                      </header>
-                    ) : null;
-
-                  return (
-                    <section key={section._key}>
-                      <GalleryLayoutRenderer
-                        photos={section.photos}
-                        galleryTitle={gallery.title}
-                        basePath={basePath}
-                        encodedTitle={encodedTitle}
-                        layoutPreset={sectionLayout}
-                        columns={sectionCols}
-                        isFirstSection={sectionIdx === 0}
-                        fillLastRow={fillLastRow}
-                        header={sectionHeader}
-                        useUnifiedMaxWidth={true}
-                        unifiedMaxWidth={unifiedSectionsMaxWidth}
-                      />
-                    </section>
-                  );
-                })}
-
-              {/* 2. Standard Photos List (Normal 1–6 and 1/2–1/6 hero modes) */}
-              {showSinglePhotos && (
-                <GalleryLayoutRenderer
-                  photos={gallery.photos}
-                  galleryTitle={gallery.title}
-                  basePath={basePath}
-                  encodedTitle={encodedTitle}
-                  layoutPreset={galleryLayout}
-                  columns={galleryCols}
-                  isFirstSection={!showSections}
-                  fillLastRow={fillLastRow}
-                />
-              )}
-            </div>
-          )}
-
-          {/* Quiet Back to Top link on tall albums */}
-          {totalPhotosCount >= 6 && (
-            <div className="mt-14 flex justify-center">
-              <button
-                type="button"
-                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-                className="inline-flex items-center gap-1.5 border-0 bg-transparent px-3 py-1.5 text-xs tracking-wide text-gray-400 transition-colors hover:text-gray-900 focus:outline-none xl2:text-sm xl25:text-base"
-              >
-                <ArrowUp className="h-3.5 w-3.5 xl2:h-4 xl2:w-4" />
-                <span>Back to Top</span>
-              </button>
-            </div>
-          )}
+                  className="inline-flex items-center gap-1.5 border-0 bg-transparent px-3 py-1.5 text-xs tracking-wide text-gray-400 transition-colors hover:text-gray-900 focus:outline-none xl2:text-sm xl25:text-base"
+                >
+                  <ArrowUp className="h-3.5 w-3.5 xl2:h-4 xl2:w-4" />
+                  <span>Back to Top</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </ContentContainer>
     </PageContainer>

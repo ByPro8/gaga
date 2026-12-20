@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, Routes, Route, useLocation } from "react-router-dom";
 import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 import { DesignLabProvider } from "./context/DesignLabContext";
+import { SidebarProvider } from "./context/SidebarContext";
 import DesignLabBar from "./components/DesignLabBar";
 import PageContainer from "./components/PageContainer";
 import Menu from "./components/Menu";
@@ -131,7 +132,8 @@ function App() {
   return (
     <SiteSettingsProvider>
       <DesignLabProvider>
-        <div className="min-h-[var(--vh-full)] w-full bg-white font-custom text-gray-500">
+        <SidebarProvider>
+          <div className="min-h-[var(--vh-full)] w-full bg-white font-custom text-gray-500">
           <Routes location={location}>
             <Route path="/" element={<Home />} />
             <Route path="/about" element={<About />} />
@@ -182,6 +184,7 @@ function App() {
           </Routes>
           <DesignLabBar />
         </div>
+        </SidebarProvider>
       </DesignLabProvider>
     </SiteSettingsProvider>
   );

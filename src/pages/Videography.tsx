@@ -83,7 +83,8 @@ export default function Videography() {
     <PageContainer>
       <Menu />
       <ContentContainer
-        className={`grid max-w-[2200px] gap-4 sm:gap-6 lg:gap-7 xxl:max-w-[2600px] ${getVideoGridClass(
+        innerMaxWidthClass="max-w-[2200px] xxl:max-w-[2600px]"
+        className={`grid gap-4 sm:gap-6 lg:gap-7 ${getVideoGridClass(
           laptopCols,
           desktopCols,
           ultrawideCols,

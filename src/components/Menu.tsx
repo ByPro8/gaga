@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { X } from "lucide-react";
+import { PanelLeftClose, X } from "lucide-react";
 import GAGALENS from "./GAGALENS";
 import ContactIcons from "./ContactIcons";
 import {
+  DESKTOP_SIDEBAR_TRACK_WIDTH,
   DESKTOP_SIDEBAR_WIDTH,
   DESKTOP_TOP_PADDING,
 } from "../context/spacingClasses";
+import { useSidebar } from "../context/useSidebar";
 import {
   fetchGalleries,
   fetchProjects,
@@ -60,6 +62,8 @@ function isNavLinkActive(pathname: string, targetPath: string): boolean {
 
 export default function Menu({ isHome = false }: MenuProps) {
   const { pathname } = useLocation();
+  const { canCollapseSidebar, isSidebarCollapsed, collapseSidebar, expandSidebar } =
+    useSidebar();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Automatically close the mobile menu whenever the route changes
@@ -289,50 +293,129 @@ export default function Menu({ isHome = false }: MenuProps) {
 
       {/* =================================================================
           3. DESKTOP SIDEBAR (1024px+ including Ultrawide 2560px+)
-             Classic right-aligned GAGALENS sidebar, sticky while page scrolls
+             Classic right-aligned GAGALENS sidebar, sticky while page scrolls.
+             When collapsed on visual pages, "AGALENS" + nav fold away while
+             the exact same "G" glides smoothly left to the top-left corner!
          ================================================================= */}
       <aside
-        className={`hidden lg:sticky lg:top-0 lg:flex lg:h-[var(--vh-full)] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:text-right ${sidebarWidthClass} ${topPaddingClass}`}
+        className={`relative z-40 hidden transition-[width] duration-150 ease-out lg:sticky lg:top-0 lg:flex lg:h-[var(--vh-full)] lg:shrink-0 lg:flex-col lg:overflow-visible lg:text-right ${
+          isSidebarCollapsed
+            ? "lg:pointer-events-none lg:w-0"
+            : DESKTOP_SIDEBAR_TRACK_WIDTH
+        }`}
       >
-        <GAGALENS
-          className="select-none items-end"
-          titleClassName="text-[46px] text-gaga1 lg2:text-[50px] xl2:text-[56px] xl25:text-[64px]"
-          subtitleClassName="mt-1 text-[15px] text-gray-400 lg2:text-[17px] xl2:text-[19px] xl25:text-[22px]"
-        />
+        {/* Top wordmark row: ONE continuous "G" + "AGALENS" node that never unmounts */}
+        <div
+          className={`relative flex w-full min-w-max items-center justify-end pl-6 pr-2 ${topPaddingClass} xl:pl-7 xl25:pl-9`}
+        >
+          {/* Quiet collapse icon in the top-left spot where G lands (fades out immediately on click) */}
+          {canCollapseSidebar && (
+            <button
+              type="button"
+              tabIndex={isSidebarCollapsed ? -1 : undefined}
+              onClick={collapseSidebar}
+              aria-label="Hide menu"
+              title="Hide menu"
+              className={`group absolute left-6 top-[56px] inline-flex h-8 w-8 items-center justify-center rounded-full border-0 bg-transparent text-gray-300 transition-opacity duration-100 hover:bg-gray-100/70 hover:text-gray-800 focus:outline-none xl:left-7 xl2:top-[72px] xl25:left-9 xl25:top-[100px] ${
+                isSidebarCollapsed
+                  ? "pointer-events-none opacity-0"
+                  : "opacity-100"
+              }`}
+            >
+              <PanelLeftClose
+                className="h-[18px] w-[18px] transition-transform duration-150 group-hover:-translate-x-0.5 xl2:h-5 xl2:w-5"
+                strokeWidth={1.6}
+              />
+            </button>
+          )}
 
-        <nav aria-label="Main navigation" className="mt-6 xl2:mt-7">
-          <ul className="flex select-none flex-col">
-            {NAV_LINKS.map((item) => {
-              const isActive = isNavLinkActive(pathname, item.to);
-              return (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    onMouseEnter={() => prefetchRouteData(item.to)}
-                    onFocus={() => prefetchRouteData(item.to)}
-                    onTouchStart={() => prefetchRouteData(item.to)}
-                    aria-current={isActive ? "page" : undefined}
-                    className={`inline-flex items-center justify-end gap-2.5 py-2 text-[19px] transition-colors duration-200 focus:outline-none focus-visible:underline xl2:text-[21px] xl25:text-[24px] ${
-                      isActive
-                        ? "font-demi text-gray-900"
-                        : "text-gray-400 hover:text-gray-900"
-                    }`}
-                  >
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-gaga"
-                      />
-                    )}
-                    <span>{item.label}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          {/* Continuous GAGALENS wordmark: "G" stays alive & glides smoothly to the top-left */}
+          <div className="inline-flex select-none items-baseline font-demi text-[46px] leading-none tracking-tight text-gaga1 lg2:text-[50px] xl2:text-[56px] xl25:text-[64px]">
+            <Link
+              to="/"
+              onClick={(event) => {
+                if (isSidebarCollapsed) {
+                  event.preventDefault();
+                  expandSidebar();
+                }
+              }}
+              aria-label={isSidebarCollapsed ? "Show menu" : "GAGALENS Home"}
+              title={isSidebarCollapsed ? "Show menu" : undefined}
+              className={`pointer-events-auto inline-block text-inherit no-underline transition-transform duration-150 hover:text-inherit hover:no-underline focus:outline-none focus:no-underline ${
+                isSidebarCollapsed ? "hover:scale-105" : ""
+              }`}
+            >
+              G
+            </Link>
+            <Link
+              to="/"
+              tabIndex={isSidebarCollapsed ? -1 : undefined}
+              aria-hidden={isSidebarCollapsed || undefined}
+              className={`inline-block overflow-hidden whitespace-nowrap text-inherit no-underline transition-[max-width,opacity] duration-150 ease-out hover:text-inherit hover:no-underline focus:no-underline ${
+                isSidebarCollapsed
+                  ? "pointer-events-none max-w-0 opacity-0"
+                  : "max-w-[320px] opacity-100"
+              }`}
+            >
+              AGALENS
+            </Link>
+          </div>
+        </div>
 
-          <ContactIcons align="right" className="mt-5 select-none" />
-        </nav>
+        {/* Subtitle, nav links & socials retract cleanly behind w-0 while G remains */}
+        <div
+          aria-hidden={isSidebarCollapsed || undefined}
+          className={`min-h-0 w-full flex-1 overflow-x-hidden transition-[opacity,transform] duration-100 ease-out ${
+            isSidebarCollapsed
+              ? "pointer-events-none -translate-x-3 overflow-y-hidden opacity-0"
+              : "translate-x-0 overflow-y-auto opacity-100"
+          }`}
+        >
+          <div className={`flex shrink-0 flex-col ${sidebarWidthClass} pb-10`}>
+            <Link
+              to="/"
+              tabIndex={isSidebarCollapsed ? -1 : undefined}
+              className="mt-1 select-none whitespace-nowrap text-[15px] font-normal leading-snug text-gray-400 no-underline hover:text-gray-400 hover:no-underline focus:no-underline lg2:text-[17px] xl2:text-[19px] xl25:text-[22px]"
+            >
+              By Levan Gaga Kapanadze
+            </Link>
+
+            <nav aria-label="Main navigation" className="mt-6 xl2:mt-7">
+              <ul className="flex select-none flex-col">
+                {NAV_LINKS.map((item) => {
+                  const isActive = isNavLinkActive(pathname, item.to);
+                  return (
+                    <li key={item.to}>
+                      <Link
+                        to={item.to}
+                        tabIndex={isSidebarCollapsed ? -1 : undefined}
+                        onMouseEnter={() => prefetchRouteData(item.to)}
+                        onFocus={() => prefetchRouteData(item.to)}
+                        onTouchStart={() => prefetchRouteData(item.to)}
+                        aria-current={isActive ? "page" : undefined}
+                        className={`inline-flex items-center justify-end gap-2.5 whitespace-nowrap py-2 text-[19px] transition-colors duration-200 focus:outline-none focus-visible:underline xl2:text-[21px] xl25:text-[24px] ${
+                          isActive
+                            ? "font-demi text-gray-900"
+                            : "text-gray-400 hover:text-gray-900"
+                        }`}
+                      >
+                        {isActive && (
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-gaga"
+                          />
+                        )}
+                        <span>{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+
+              <ContactIcons align="right" className="mt-5 select-none" />
+            </nav>
+          </div>
+        </div>
       </aside>
     </>
   );

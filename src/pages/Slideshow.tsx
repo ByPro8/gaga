@@ -5,7 +5,11 @@ import PageContainer from "../components/PageContainer";
 import Menu from "../components/Menu";
 import SliderImage, { type SlideImageItem } from "../components/SliderImage";
 import shuffleArray from "../functions/shuffleArr";
-import { MAIN_CONTENT_PADDING } from "../context/spacingClasses";
+import {
+  MAIN_CONTENT_PADDING,
+  MAIN_CONTENT_PADDING_COLLAPSED,
+} from "../context/spacingClasses";
+import { useSidebar } from "../context/useSidebar";
 import {
   buildOptimizedImageUrl,
   fetchSlideshowPhotos,
@@ -19,6 +23,7 @@ const SLIDESHOW_MAX_H_WITH_BAR =
   "[--slide-max-h:calc(var(--vh-full)*0.64)] lg:[--slide-max-h:calc(var(--vh-full)-134px)] xl2:[--slide-max-h:calc(var(--vh-full)-150px)] xl25:[--slide-max-h:calc(var(--vh-full)-178px)]";
 
 export default function Slideshow() {
+  const { isSidebarCollapsed } = useSidebar();
   const [slides, setSlides] = useState<SlideImageItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,7 +102,9 @@ export default function Slideshow() {
 
       {/* Top-aligned: sticks neatly below the nav on mobile/tablet, and flush with GAGALENS on desktop & 2560px+ */}
       <main
-        className={`flex min-h-0 flex-1 flex-col bg-white pb-8 lg:h-[var(--vh-full)] lg:pb-8 ${MAIN_CONTENT_PADDING}`}
+        className={`flex min-h-0 flex-1 flex-col bg-white pb-8 transition-[padding] duration-150 ease-out lg:h-[var(--vh-full)] lg:pb-8 ${
+          isSidebarCollapsed ? MAIN_CONTENT_PADDING_COLLAPSED : MAIN_CONTENT_PADDING
+        }`}
       >
         <h1 className="sr-only">Slideshow</h1>
 

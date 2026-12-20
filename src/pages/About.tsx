@@ -8,6 +8,7 @@ import ContentContainer from "../components/ContentContainer";
 import LazyImage from "../components/LazyImage";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 import { useDesignLab } from "../context/useDesignLab";
+import { useSidebar } from "../context/useSidebar";
 import { DESKTOP_PAGE_TITLE } from "../context/spacingClasses";
 import {
   buildOptimizedImageUrl,
@@ -61,6 +62,7 @@ function getBlockPlainText(block: PortableTextBlock): string {
 export default function About() {
   const { settings } = useSiteSettings();
   const { lab } = useDesignLab();
+  const { isSidebarCollapsed } = useSidebar();
 
   const heading = "About";
   const profilePhotoUrl = settings?.profilePhoto
@@ -322,7 +324,23 @@ export default function About() {
         {/* =================================================================
             ALL DESKTOP / LAPTOP / BIG SCREENS (1024px+) — ALL 7 LAYOUTS
            ================================================================= */}
-        <div className="hidden lg:block">
+        <div
+          className={`hidden lg:block ${
+            isSidebarCollapsed
+              ? `lg:mx-auto ${
+                  lab.aboutDesktopLayout === "tight-wrap"
+                    ? "max-w-[960px] xl:max-w-[1060px] xl2:max-w-[1260px] xl25:max-w-[1520px]"
+                    : lab.aboutDesktopLayout === "exhibitions-rail"
+                      ? "max-w-[1220px] xl2:max-w-[1380px] xl25:max-w-[1680px]"
+                      : lab.aboutDesktopLayout === "editorial-facts"
+                        ? "max-w-[1260px] xl2:max-w-[1380px] xl25:max-w-[1680px]"
+                        : lab.aboutDesktopLayout === "centered-balanced"
+                          ? "max-w-[1020px] xl2:max-w-[1140px] xl25:max-w-[1360px]"
+                          : "max-w-[1040px] xl2:max-w-[1160px] xl25:max-w-[1380px]"
+                }`
+              : ""
+          }`}
+        >
           <h1 className={DESKTOP_PAGE_TITLE}>{heading}</h1>
 
           {/* 1. PLAIN 2-COL */}

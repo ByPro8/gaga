@@ -240,13 +240,14 @@ export default function SliderImage({
         /* Fullscreen lightbox stage: centered on every screen with arrows neatly inside the photo frame */
         <div className="flex w-full max-w-full flex-col items-center">
           <div
+            key={activePhoto.id}
             data-protected-photo="true"
             onContextMenu={(event) => event.preventDefault()}
             onDragStart={(event) => event.preventDefault()}
             style={{
               width: `min(100%, calc(var(--slide-max-h) * ${activeRatio}))`,
             }}
-            className="group relative max-h-[var(--slide-max-h)] max-w-full select-none overflow-hidden bg-gray-50/60"
+            className="group relative max-h-[var(--slide-max-h)] max-w-full select-none overflow-hidden bg-gray-50/60 transition-[width,max-height] duration-300 ease-out"
           >
             {/* Universal padding-bottom ratio sizer guarantees exact height cap even on older TV browsers */}
             <div

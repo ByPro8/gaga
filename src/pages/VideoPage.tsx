@@ -99,8 +99,12 @@ export default function VideoPage() {
   return (
     <PageContainer>
       <Menu />
-      <ContentContainer title={video.title} showTitleOnDesktop={true}>
-        <div className="max-w-[1040px] xl2:max-w-[1260px] xl25:max-w-[1540px] xxl:max-w-[1960px]">
+      <ContentContainer
+        title={video.title}
+        showTitleOnDesktop={true}
+        innerMaxWidthClass="max-w-[1040px] xl2:max-w-[1260px] xl25:max-w-[1540px] xxl:max-w-[1960px]"
+      >
+        <div className="w-full">
           <div
             className="relative mx-auto w-full bg-gray-50"
             style={

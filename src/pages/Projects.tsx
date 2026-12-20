@@ -5,6 +5,7 @@ import PageContainer from "../components/PageContainer";
 import ContentContainer from "../components/ContentContainer";
 import { useSiteSettings } from "../context/SiteSettingsContext";
 import { useDesignLab } from "../context/useDesignLab";
+import { useSidebar } from "../context/useSidebar";
 import { DESKTOP_PAGE_TITLE } from "../context/spacingClasses";
 import { fetchProjects } from "../lib/sanity";
 import type { CmsProjectYear } from "../types/cms";
@@ -18,6 +19,7 @@ import ProjectsDesignLabExtra, {
 export default function Projects() {
   const { settings } = useSiteSettings();
   const { lab } = useDesignLab();
+  const { isSidebarCollapsed } = useSidebar();
   const [projectYears, setProjectYears] = useState<CmsProjectYear[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -103,7 +105,11 @@ export default function Projects() {
       <Menu />
 
       <ContentContainer hideBackButton={true}>
-        <div className="w-full sm:mx-auto sm:max-w-[820px] lg:mx-0 lg:max-w-[1040px] xl2:max-w-[1220px] xl25:max-w-[1480px] xxl:max-w-[1840px]">
+        <div
+          className={`w-full sm:mx-auto sm:max-w-[820px] lg:max-w-[1040px] xl2:max-w-[1220px] xl25:max-w-[1480px] xxl:max-w-[1840px] ${
+            isSidebarCollapsed ? "lg:mx-auto" : "lg:mx-0"
+          }`}
+        >
           {/* Page title — shown on mobile and desktop; hidden on tablet since top nav highlights Projects */}
           <div className="flex items-center justify-between sm:hidden lg:flex">
             <h1 className={DESKTOP_PAGE_TITLE}>Projects</h1>
