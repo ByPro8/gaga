@@ -82,16 +82,14 @@ export default function Slideshow() {
   const albumPath = activeSlide?.albumPath || "/photography";
 
   const abovePhotoSlot = activeSlide ? (
-    <div className="mb-2.5 flex items-baseline justify-between gap-4">
-      <span className="truncate text-xs uppercase tracking-[0.18em] text-gray-400 xl2:text-[14px] xl25:text-[16px] xxl:text-[20px]">
-        {albumTitle}
-      </span>
+    <div className="mb-2.5 flex justify-center">
       <Link
         to={albumPath}
-        className="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-500 transition-colors hover:text-gray-900 sm:text-sm xl2:text-[16px] xl25:text-[18px] xxl:text-[22px]"
+        aria-label={`Open ${albumTitle} album`}
+        className="group inline-flex max-w-full items-center gap-2 text-xs uppercase tracking-[0.18em] text-gray-500 transition-colors hover:text-gray-900 xl2:text-[14px] xl25:text-[16px] xxl:text-[20px]"
       >
-        <span>See album</span>
-        <ArrowRight className="h-3.5 w-3.5 text-gaga xl2:h-4 xl2:w-4" />
+        <span className="truncate">{albumTitle}</span>
+        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-gaga transition-transform duration-150 group-hover:translate-x-0.5 xl2:h-4 xl2:w-4 xl25:h-[18px] xl25:w-[18px]" />
       </Link>
     </div>
   ) : undefined;
