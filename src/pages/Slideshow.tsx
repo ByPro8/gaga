@@ -58,6 +58,16 @@ export default function Slideshow() {
         // Shuffle for a fresh random sequence on every visit
         mappedSlides = shuffleArray(mappedSlides);
 
+        // Always open on a horizontal/landscape frame (ratio >= 1.25, never tall portrait or square)
+        // while keeping the opening photo completely random on every visit/refresh.
+        const firstLandscapeIndex = mappedSlides.findIndex(
+          (slide) => (slide.aspectRatio ?? 0) >= 1.25,
+        );
+        if (firstLandscapeIndex > 0) {
+          const [openingSlide] = mappedSlides.splice(firstLandscapeIndex, 1);
+          mappedSlides.unshift(openingSlide);
+        }
+
         setSlides(mappedSlides);
         setActiveIndex(0);
       })
