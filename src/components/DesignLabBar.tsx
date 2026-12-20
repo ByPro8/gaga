@@ -161,26 +161,12 @@ export default function DesignLabBar() {
 
         {/* PROJECTS PAGE VARIANTS (all screen sizes) */}
         {isProjects && (
-          <div className="space-y-3">
-            <LabGroup
-              title="Projects Filter"
-              value={lab.projectsShowAll ? "all" : "selected"}
-              onChange={(value) =>
-                updateLab({ projectsShowAll: value === "all" })
-              }
-              options={[
-                { value: "selected", label: "Selected" },
-                { value: "all", label: "All" },
-              ]}
-            />
-
-            <LabGroup
-              title="Projects Layout (1–17)"
-              value={lab.projectsLook}
-              onChange={(value) => updateLab({ projectsLook: value })}
-              options={PROJECTS_DESIGN_OPTIONS}
-            />
-          </div>
+          <LabGroup
+            title="Projects Layout (1–17)"
+            value={lab.projectsLook}
+            onChange={(value) => updateLab({ projectsLook: value })}
+            options={PROJECTS_DESIGN_OPTIONS}
+          />
         )}
       </div>
     </div>

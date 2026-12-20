@@ -139,8 +139,7 @@ export function fetchSiteSettings(): Promise<CmsSiteSettings | null> {
     videosPerRowLaptop,
     videosPerRowDesktop,
     videosPerRowUltrawide,
-    shareDescription,
-    sharePreviewImage ${IMAGE_FIELDS}
+    shareDescription
   }`;
 
   return fetchWithCache<CmsSiteSettings | null>("siteSettings", query);
@@ -295,8 +294,7 @@ export function fetchProjects(): Promise<CmsProjectYear[]> {
       _key,
       role,
       title,
-      company,
-      isFeatured
+      company
     }
   }`;
 

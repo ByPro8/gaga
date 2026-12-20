@@ -115,7 +115,6 @@ export interface CmsProjectEntry {
   role: string;
   title: string;
   company?: string;
-  isFeatured?: boolean;
 }
 
 // A year group on the Projects page (for example: "2024" or "2020 - 2022")

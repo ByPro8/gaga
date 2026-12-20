@@ -22,7 +22,6 @@ export default function Projects() {
   const [isLoading, setIsLoading] = useState(true);
 
   const activeLook = lab.projectsLook;
-  const showAllProjects = lab.projectsShowAll;
 
   const [selectedClient, setSelectedClient] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<string>("All");
@@ -30,7 +29,7 @@ export default function Projects() {
 
   useEffect(() => {
     setSelectedClient(null);
-  }, [activeLook, showAllProjects]);
+  }, [activeLook]);
 
   useEffect(() => {
     let isMounted = true;
@@ -57,22 +56,7 @@ export default function Projects() {
     };
   }, []);
 
-  const featuredYears = useMemo(() => {
-    const filteredYears: CmsProjectYear[] = [];
-
-    for (const yearGroup of projectYears) {
-      const starred = yearGroup.entries.filter((entry) => entry.isFeatured);
-      if (starred.length > 0) {
-        filteredYears.push({ ...yearGroup, entries: starred });
-      }
-    }
-
-    return filteredYears;
-  }, [projectYears]);
-
-  const hasFeatured = featuredYears.length > 0;
-  const baseYears =
-    hasFeatured && !showAllProjects ? featuredYears : projectYears;
+  const baseYears = projectYears;
   const clientLogos = settings?.clientLogos ?? [];
 
   const flatEntries = useMemo(() => {

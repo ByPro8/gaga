@@ -67,7 +67,6 @@ export interface DesignLabState {
   aboutDesktopLayout: AboutDesktopLayout;
   aboutPortraitSize: AboutPortraitSize;
   projectsLook: ProjectsDesignVariant;
-  projectsShowAll: boolean;
 }
 
 export const DEFAULT_DESIGN_LAB_STATE: DesignLabState = {
@@ -76,5 +75,4 @@ export const DEFAULT_DESIGN_LAB_STATE: DesignLabState = {
   aboutDesktopLayout: "plain-2col",
   aboutPortraitSize: "270",
   projectsLook: "static-cards-corner-logos",
-  projectsShowAll: true,
 };

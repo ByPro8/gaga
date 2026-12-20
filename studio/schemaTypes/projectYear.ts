@@ -50,26 +50,16 @@ export const projectYear = defineType({
               title: 'Company / Client (Displayed in Bold)',
               type: 'string',
             }),
-            defineField({
-              name: 'isFeatured',
-              title: 'Top / Featured Project',
-              type: 'boolean',
-              description:
-                'Turn on for Gaga’s proudest projects (shown first before "See all projects"). Pick as many as you want.',
-              initialValue: false,
-            }),
           ],
           preview: {
             select: {
               title: 'title',
               role: 'role',
               company: 'company',
-              isFeatured: 'isFeatured',
             },
-            prepare({title, role, company, isFeatured}) {
-              const star = isFeatured ? '★ ' : ''
+            prepare({title, role, company}) {
               return {
-                title: `${star}${title || 'Untitled Project'}`,
+                title: title || 'Untitled Project',
                 subtitle: [role, company].filter(Boolean).join(' · '),
               }
             },
