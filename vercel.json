@@ -1,4 +1,16 @@
 {
+  "redirects": [
+    {
+      "source": "/admin",
+      "destination": "https://gagalens.sanity.studio",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "https://gagalens.sanity.studio/:path*",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

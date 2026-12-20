@@ -19,6 +19,26 @@ import Album from "./pages/Album";
 import FromAlbumSlides from "./pages/FromAlbumSlides";
 import VideoPage from "./pages/VideoPage";
 
+const ADMIN_STUDIO_URL = "https://gagalens.sanity.studio";
+
+function AdminRedirect() {
+  useEffect(() => {
+    window.location.replace(ADMIN_STUDIO_URL);
+  }, []);
+
+  return (
+    <div className="flex min-h-[var(--vh-full)] w-full flex-col items-center justify-center bg-white px-6 text-center text-gray-500">
+      <p className="text-sm text-gray-500">Opening GAGALENS Admin…</p>
+      <a
+        href={ADMIN_STUDIO_URL}
+        className="mt-3 text-sm text-gray-700 underline decoration-gray-300 underline-offset-4 transition-colors hover:text-black hover:decoration-gaga"
+      >
+        Click here if it doesn’t open automatically →
+      </a>
+    </div>
+  );
+}
+
 function NotFound() {
   return (
     <PageContainer>
@@ -57,6 +77,7 @@ function getPageTitle(pathname: string): string {
   if (clean === "/videography") return `Videography — ${brand}`;
   if (clean === "/slideshow") return `Slideshow — ${brand}`;
   if (clean === "/contact") return `Contact — ${brand}`;
+  if (clean === "/admin" || clean.startsWith("/admin/")) return `Admin — ${brand}`;
 
   const segments = clean.split("/").filter(Boolean);
   if (
@@ -155,6 +176,8 @@ function App() {
             <Route path="/videography" element={<Videography />} />
             <Route path="/videography/:vimeoId" element={<VideoPage />} />
             <Route path="/contact" element={<Contact />} />
+            <Route path="/admin" element={<AdminRedirect />} />
+            <Route path="/admin/*" element={<AdminRedirect />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <DesignLabBar />
